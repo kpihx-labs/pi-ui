@@ -31,7 +31,15 @@ else
 fi
 
 echo "[3/4] Enabling extension and syncing D1/L1 wallpapers..."
-gnome-extensions enable "$UUID" || true
+if ! gnome-extensions enable "$UUID" 2>/dev/null; then
+  # On Wayland a newly installed extension is unknown to the running Shell;
+  # pre-register it so it activates automatically after logout/login.
+  CURRENT=$(gsettings get org.gnome.shell enabled-extensions)
+  if [[ "$CURRENT" != *"$UUID"* ]]; then
+    NEW="${CURRENT%]},\"$UUID\"]"
+    gsettings set org.gnome.shell enabled-extensions "$NEW"
+  fi
+fi
 python3 "$WALLPAPER_DIR/sync_scheme.py" --out-dir "$OUT_DIR" --once
 
 echo "[4/4] Installing user systemd auto-switch service..."
