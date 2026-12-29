@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import re
 import subprocess
 import sys
@@ -195,6 +196,7 @@ def render_video(playwright, data_path: Path, theme: str, width: int, height: in
     browser, page, info = open_page(playwright, data_path, theme, width, height, 1)
     print(f"  engine: {info['count']} motifs, {info['slots']} pi slots, cycle {info['cycleSeconds']}s, watermark glyphs {info['watermark']}", flush=True)
 
+    tmp = out_path.with_name(f".{out_path.stem}.{os.getpid()}.tmp.mp4")
     cmd = [
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "image2pipe", "-vcodec", "mjpeg" if fmt == "jpeg" else "png",
@@ -204,8 +206,8 @@ def render_video(playwright, data_path: Path, theme: str, width: int, height: in
         "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
         "-pix_fmt", "yuv420p", "-color_range", "tv", "-profile:v", "high", "-level:v", "4.2",
         "-g", str(fps), "-keyint_min", str(fps), "-sc_threshold", "0",
-        "-movflags", "+faststart", "-an", "-r", str(fps),
-        str(out_path),
+        "-an", "-r", str(fps),
+        str(tmp),
     ]
     start = time.monotonic()
     with tempfile.TemporaryFile() as errfile:
@@ -228,7 +230,16 @@ def render_video(playwright, data_path: Path, theme: str, width: int, height: in
             errfile.seek(0)
             raise RuntimeError(f"ffmpeg failed ({rc}): {errfile.read().decode(errors='replace')}")
     browser.close()
-    print(f"  OK {out_path.name} ({out_path.stat().st_size // 1024} KB, {frames} frames)", flush=True)
+    # Faststart remux from a clean temp file avoids duplicate moov atoms on long encodes.
+    subprocess.run([
+        "ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp),
+        "-c", "copy", "-movflags", "+faststart", str(out_path),
+    ], check=True)
+    tmp.unlink(missing_ok=True)
+    verify = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out_path), "-f", "null", "-"], capture_output=True, text=True)
+    if verify.returncode != 0 or verify.stderr.strip():
+        raise RuntimeError(f"Encoded stream failed full decode check: {verify.stderr[:400]}")
+    print(f"  OK {out_path.name} ({out_path.stat().st_size // 1024} KB, {frames} frames, decode verified)", flush=True)
 
 
 def render_png(playwright, data_path: Path, theme: str, width: int, height: int, dpr: int, t: float, out_path: Path) -> None:
