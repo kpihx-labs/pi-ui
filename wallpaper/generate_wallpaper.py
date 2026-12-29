@@ -303,6 +303,7 @@ def main() -> None:
     ap.add_argument("--themes", nargs="+", default=["dark", "light"], choices=["dark", "light"])
     ap.add_argument("--watermark", help="Override watermark text")
     ap.add_argument("--skip-video", action="store_true")
+    ap.add_argument("--skip-png", action="store_true", help="Skip PNG fallbacks (useful for secondary resolution renders)")
     ap.add_argument("--preview", choices=["dark", "light"], help="Render one still PNG into wallpaper/ for inspection")
     ap.add_argument("--control-sheet", action="store_true", help="Render a contact sheet of every motif")
     args = ap.parse_args()
@@ -346,12 +347,13 @@ def main() -> None:
                     render_video(playwright, data_path, theme, width, height, out, args.fps, cycle_s,
                                  args.crf, args.preset, args.frame_format, args.jpeg_quality)
                     probe(out, width, height, args.fps)
-            png = args.out_dir / f"kui-logos-{theme}.png"
-            print(f"Rendering {theme} 4K lockscreen fallback PNG...", flush=True)
-            render_png(playwright, data_path, theme, primary_w, primary_h, args.png_dpr, 0.0, png)
-            if (primary_w, primary_h) != (1920, 1080):
-                png169 = args.out_dir / f"kui-logos-{theme}-3840x2160.png"
-                render_png(playwright, data_path, theme, 1920, 1080, args.png_dpr, 0.0, png169)
+            if not args.skip_png:
+                png = args.out_dir / f"kui-logos-{theme}.png"
+                print(f"Rendering {theme} 4K lockscreen fallback PNG...", flush=True)
+                render_png(playwright, data_path, theme, primary_w, primary_h, args.png_dpr, 0.0, png)
+                if (primary_w, primary_h) != (1920, 1080):
+                    png169 = args.out_dir / f"kui-logos-{theme}-3840x2160.png"
+                    render_png(playwright, data_path, theme, 1920, 1080, args.png_dpr, 0.0, png169)
 
     print("Done.", flush=True)
 
