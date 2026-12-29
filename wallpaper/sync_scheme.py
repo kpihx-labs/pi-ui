@@ -35,6 +35,7 @@ def apply(out_dir: Path, force_scheme: str | None = None, use_hanabi: bool = Tru
     mode = "dark" if "dark" in scheme.strip().strip("'\"") else "light"
 
     png = (out_dir / f"kui-logos-{mode}.png").as_uri()
+    subprocess.run(["gsettings", "set", "org.gnome.desktop.background", "picture-options", "zoom"], check=True)
     subprocess.run(["gsettings", "set", "org.gnome.desktop.background", "picture-uri",
                     (out_dir / "kui-logos-light.png").as_uri()], check=True)
     subprocess.run(["gsettings", "set", "org.gnome.desktop.background", "picture-uri-dark",
@@ -45,9 +46,10 @@ def apply(out_dir: Path, force_scheme: str | None = None, use_hanabi: bool = Tru
         video = out_dir / f"kui-logos-{mode}.mp4"
         if video.is_file():
             subprocess.run(["gsettings", "set", HANABI_SCHEMA, "video-path", str(video)], check=True)
-            subprocess.run(["gsettings", "set", HANABI_SCHEMA, "pause-on-maximize-or-fullscreen", "1"], check=True)
+            subprocess.run(["gsettings", "set", HANABI_SCHEMA, "content-fit", "2"], check=True)
+            subprocess.run(["gsettings", "set", HANABI_SCHEMA, "pause-on-maximize-or-fullscreen", "0"], check=True)
             subprocess.run(["gsettings", "set", HANABI_SCHEMA, "mute", "true"], check=True)
-            video_note = f"video={video.name} pause-on-maximize=true"
+            video_note = f"video={video.name} fit=cover pause=off"
         else:
             video_note = f"missing {video.name}"
 

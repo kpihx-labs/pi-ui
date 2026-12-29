@@ -140,9 +140,10 @@ def build_motifs(svgs: list[Path], config: dict, min_stroke: float, stroke_ref: 
             motifs.append({"type": "text", "id": f"word-{wi:02d}", "text": words[wi]})
             wi += 1
 
-    # Insert the heartbeat motif every N base motifs, never twice in a row.
+    # Start the cycle with the heartbeat motif (index 0), weave it every N base
+    # motifs, and never end on it so the seamless loop never doubles up.
     if interleave_svg and interleave_every > 0:
-        woven: list[dict] = []
+        woven: list[dict] = [{"type": "svg", "id": interleave_id, "svg": interleave_svg}]
         for idx, motif in enumerate(motifs, 1):
             woven.append(motif)
             if idx % interleave_every == 0 and idx < len(motifs) and woven[-1]["id"] != interleave_id:
