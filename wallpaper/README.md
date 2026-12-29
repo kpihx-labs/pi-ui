@@ -49,7 +49,7 @@ The compiled motif data is written to `~/.config/k-ui-wallpaper/motifs.data.js` 
 ## Generate
 
 ```bash
-cd /path/to/k-ui
+cd /path/to/pi-ui
 uv run --no-project --with playwright python3 wallpaper/generate_wallpaper.py
 ```
 

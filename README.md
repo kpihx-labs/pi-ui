@@ -1,23 +1,29 @@
-# k-ui
+# pi-ui
 
-Atmospheric monochrome UI kernel, responsive web primitives, curated SVG icons, cross-domain design tokens (Web, Slides, LaTeX, PDF), and scale-invariant `π` canvas engine.
+Pi-UI Graphic Studio and sovereign UI kernel: locked D1 Obsidienne / L1 Brume tokens, responsive primitives, curated SVG icons, adaptive KπX-Labs logos and banners, cross-domain design tokens (Web, Slides, LaTeX, PDF), and the scale-invariant `π` canvas engine.
+
+Live studio: https://ui.kpihx-labs.com
 
 ## Architecture
 
+- `index.html` + `studio/`: Zero-build unified Pi-UI Graphic Studio (Tokens & Primitives, Logos & Favicons, Bannieres & Covers, Labo π & Crown Primitive, Icones & Wallpapers).
 - `tokens/tokens.json`: Single source of truth for both themes (`dark` neutral monochrome gradient and `light` atmospheric blue-mist gradient), typography, radii (`4px`/`8px`), and breakpoints.
 - `tokens/tokens.css`, `tokens/tokens.tex`, `tokens/tokens_pptx.py`: Direct bridges for Web, LaTeX/Beamer, and Python slide/PDF generators.
 - `css/primitives.css`: Responsive layout primitives (header, mobile drawer, hero, litote cards with hover disclosure, scroll-snap carousel, horizontal/vertical timeline, metrics strip, minimal footer).
 - `icons/icons.json` & `icons/icons.ts`: Curated `1.5px`-stroke geometric SVG icons.
-- `pi/pi-field.ts`, `pi/pi_art.py`, `pi/pi-catalog.json`, `pi/shapes/*.svg`: Scale-invariant orthogonal `π` canvas engine + cross-language banner catalog + image-to-`π` compiler.
-- `banners/studio.html`: Zero-dependency HTML5 canvas studio for agnostic project, lab, and brand banners.
+- `logos/` & `exports/`: Ten adaptive 2-token vector logos (`labs`, `kpihx`, `fluid`, `ai`, `find`, `homelab`, `sciencurious`, `techskills`, `hypehorizon`, `cloud`) plus dark/light PNG exports and platform banners.
+- `pi/pi-field.ts`, `pi/pi_art.py`, `pi/pi-catalog.json`, `pi/shapes/*.svg`: Scale-invariant orthogonal `π` canvas engine + cross-language banner catalog + image-to-`π` compiler. Includes `cameroon.svg` and `kpihx-hood.svg`.
+- `banners/studio.html`: Standalone HTML5 canvas studio for agnostic project, lab, and brand banners.
 - `scripts/check_ui.py`: Anti-drift and typography guardrail CLI.
-- `scripts/export_assets.py`: Exports 2-token SVG logos and studio banners from a consumer-owned brand directory (`--brand-dir`).
-
-All personal logos, raster exports, custom shapes, and wallpaper configs live outside this public agnostic engine, in the private skill brand directory.
+- `scripts/export_assets.py`: Exports 2-token SVG logos and studio banners from a brand directory (`--brand-dir`).
+- `wallpaper/`: GNOME Hanabi and Android `com.kui.wallpaper` live wallpaper generators and sync.
 
 ## Usage
 
 ```bash
+make studio                                  # serve locally at http://127.0.0.1:8765
+make check                                   # run scripts/check_ui.py .
+
 # Audit any consumer web project
 python3 scripts/check_ui.py /path/to/site
 

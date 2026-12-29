@@ -1,4 +1,4 @@
-"""k-ui - Python palette & typography bridge for k-presentation (python-pptx) and k-pdf."""
+"""pi-ui - Python palette & typography bridge for k-presentation (python-pptx) and k-pdf."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,7 @@ TOKENS_PATH = Path(__file__).with_name("tokens.json")
 
 
 def load_tokens() -> dict[str, Any]:
-    """Load the canonical k-ui tokens.json."""
+    """Load the canonical pi-ui tokens.json."""
     return json.loads(TOKENS_PATH.read_text(encoding="utf-8"))
 
 

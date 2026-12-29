@@ -1,5 +1,5 @@
 /**
- * k-ui - M1 Orthogonal Flux / V2 Coins Degrades: persistent π particle field engine
+ * pi-ui - M1 Orthogonal Flux / V2 Coins Degrades: persistent π particle field engine
  * Fixed 13.5px π glyphs on a 15px grid with constant-area SVG/text rendering.
  * The same π glyphs travel along organic Bézier arcs between motifs (band spatial
  * pairing, soft mitosis / fusion, no fade-out / fade-in blinking).

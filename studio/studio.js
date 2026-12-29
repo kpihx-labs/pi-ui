@@ -1,0 +1,113 @@
+import { initPiField } from "./pi-field.js";
+import { mountTokens } from "./tokens.js";
+import { mountLogos } from "./logos.js";
+import { mountBanners } from "./banners.js";
+import { mountLabo } from "./labo.js";
+import { mountIcones } from "./icones.js";
+
+const html = document.documentElement;
+const toastEl = document.createElement("div");
+toastEl.className = "toast";
+document.body.appendChild(toastEl);
+let toastTimer = 0;
+
+export function toast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add("show");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toastEl.classList.remove("show"), 1800);
+}
+
+export async function copyText(text, message = "Copie") {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  toast(message);
+}
+
+export function downloadDataUrl(dataUrl, filename) {
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+export function isDark() {
+  return html.dataset.theme !== "light";
+}
+
+const SUN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
+const MOON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>';
+
+const themeToggle = document.getElementById("theme-toggle");
+function applyTheme(theme) {
+  html.dataset.theme = theme;
+  themeToggle.innerHTML = theme === "dark" ? SUN_SVG : MOON_SVG;
+  try { localStorage.setItem("pi-ui-theme", theme); } catch {}
+  window.dispatchEvent(new CustomEvent("pi-theme", { detail: theme }));
+}
+try {
+  const saved = localStorage.getItem("pi-ui-theme");
+  if (saved === "light" || saved === "dark") applyTheme(saved);
+} catch {}
+themeToggle.addEventListener("click", () => applyTheme(isDark() ? "light" : "dark"));
+
+const tabs = Array.from(document.querySelectorAll(".studio-tab"));
+const drawerTabs = Array.from(document.querySelectorAll("#drawer-nav button"));
+const panels = Array.from(document.querySelectorAll(".studio-panel"));
+const drawer = document.getElementById("k-drawer");
+const backdrop = document.getElementById("k-drawer-backdrop");
+
+function setDrawer(open) {
+  drawer.dataset.open = String(open);
+  backdrop.dataset.open = String(open);
+}
+
+function activate(name) {
+  tabs.forEach((b) => {
+    const on = b.dataset.tab === name;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+  drawerTabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  panels.forEach((p) => p.classList.toggle("active", p.dataset.panel === name));
+  setDrawer(false);
+  window.dispatchEvent(new CustomEvent("pi-tab", { detail: name }));
+  try { history.replaceState(null, "", "#" + name); } catch {}
+}
+
+tabs.forEach((b) => b.addEventListener("click", () => activate(b.dataset.tab)));
+drawerTabs.forEach((b) => b.addEventListener("click", () => activate(b.dataset.tab)));
+document.getElementById("menu-toggle").addEventListener("click", () => setDrawer(true));
+document.getElementById("drawer-close").addEventListener("click", () => setDrawer(false));
+backdrop.addEventListener("click", () => setDrawer(false));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
+
+const backdropCanvas = document.getElementById("pi-backdrop");
+initPiField({
+  canvas: backdropCanvas,
+  shapesBaseUrl: "pi/shapes",
+  cellPx: 15,
+  fontPx: 13.5,
+  cycleMs: 9000,
+});
+
+const initial = (location.hash || "#tokens").replace("#", "");
+activate(panels.some((p) => p.dataset.panel === initial) ? initial : "tokens");
+
+mountTokens();
+mountLogos();
+mountBanners();
+mountLabo();
+mountIcones();

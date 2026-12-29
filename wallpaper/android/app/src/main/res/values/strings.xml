@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">k-ui Wallpaper</string>
+    <string name="app_name">pi-ui Wallpaper</string>
     <string name="wallpaper_description">Looping pi mosaic live wallpaper</string>
     <string name="apply_wallpaper">Apply Live Wallpaper</string>
     <string name="status_auto">Theme: %1$s (auto)\nD1 Obsidienne dark: %2$s\nL1 Brume light: %3$s</string>

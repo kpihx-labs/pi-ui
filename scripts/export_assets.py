@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export k-ui 2-token adaptive SVG logos (512x512 D1 + L1 PNGs) and high-res banners.
+"""Export pi-ui 2-token adaptive SVG logos (512x512 D1 + L1 PNGs) and high-res banners.
 
 Usage:
   uv run --no-project --with cairosvg --with playwright python3 scripts/export_assets.py \
@@ -79,12 +79,12 @@ def export_banners(brand_dir: Path, studio_url: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Export k-ui logos and banners from a brand directory")
+    parser = argparse.ArgumentParser(description="Export pi-ui logos and banners from a brand directory")
     parser.add_argument("--brand-dir", type=Path, required=True, help="Directory holding logos/ and exports/")
     parser.add_argument(
         "--studio-url",
         default="http://127.0.0.1:8089/banners/studio.html",
-        help="URL of the agnostic k-ui banner studio",
+        help="URL of the agnostic pi-ui banner studio",
     )
     args = parser.parse_args()
     export_logos(args.brand_dir)

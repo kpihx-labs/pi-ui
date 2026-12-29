@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""k-ui - Agnostic Cross-Language π-Art Engine & Image→π Compiler.
+"""pi-ui - Agnostic Cross-Language π-Art Engine & Image→π Compiler.
 
 Generates and queries `pi-catalog.json` (usable from Python, TypeScript, Shell,
 HTML, LaTeX, and slides) and compiles arbitrary PNG/JPG images into π masks.
@@ -127,7 +127,7 @@ def compile_image(image_path: Path, width: int = 64, mode: str = "silhouette", t
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="k-ui cross-language π-art engine")
+    parser = argparse.ArgumentParser(description="pi-ui cross-language π-art engine")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("build", help="Generate/refresh pi-catalog.json")

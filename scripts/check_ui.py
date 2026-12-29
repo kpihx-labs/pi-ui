@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""k-ui anti-drift & anti-meta-leakage audit CLI.
+"""pi-ui anti-drift & anti-meta-leakage audit CLI.
 
 Scans a consumer site directory and reports:
   1. Forbidden AI-cliché color classes (indigo-, purple-, violet-, pink-)
   2. Arbitrary border-radius > 8px (except 50% / 9999px circles)
-  3. Meta-leakage strings from design sessions (e.g. 'Sans rivage', 'M3 85%', 'k-ui v', 'site épuré')
+  3. Meta-leakage strings from design sessions (e.g. 'Sans rivage', 'M3 85%', 'pi-ui v', 'site épuré')
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 FORBIDDEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("AI purple/indigo class", re.compile(r"\b(?:bg|text|border|from|to|via)-(?:indigo|purple|violet|fuchsia|pink)-\d+")),
-    ("Meta-leakage string", re.compile(r"\b(?:M3\s*85%|Sans\s+rivage|Rivage\s+(?:Net|Fondu)|k-ui\s*v\d|synchronisation\s+HITL|site\s+[ée]pur[ée])\b", re.IGNORECASE)),
+    ("Meta-leakage string", re.compile(r"\b(?:M3\s*85%|Sans\s+rivage|Rivage\s+(?:Net|Fondu)|pi-ui\s*v\d|synchronisation\s+HITL|site\s+[ée]pur[ée])\b", re.IGNORECASE)),
     ("Excessive border-radius (>8px)", re.compile(r"border-radius\s*:\s*(?:[1-9]\d|[9])px")),
     ("Forbidden em-dash (use '-' instead)", re.compile(r"\u2014")),
 ]
@@ -42,11 +42,11 @@ def main() -> None:
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
     issues = scan(target)
     if issues:
-        print(f"k-ui check FAILED ({len(issues)} issue(s)):")
+        print(f"pi-ui check FAILED ({len(issues)} issue(s)):")
         for item in issues:
             print("  -", item)
         sys.exit(1)
-    print(f"k-ui check PASSED: {target}")
+    print(f"pi-ui check PASSED: {target}")
 
 
 if __name__ == "__main__":
