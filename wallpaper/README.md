@@ -8,12 +8,13 @@ Agnostic, offline, 100% SVG-driven dynamic wallpaper generator for Ubuntu GNOME 
 
 - **Auto-discovery**: every `*.svg` in `~/.config/k-ui-wallpaper/logos/` (or `--logos-dir`) is scanned at runtime. No hardcoded motif list.
 - **Stroke auto-thickening (6px)**: during rasterization, every SVG stroke is normalized to at least `6px` at a 100px reference width (`--min-stroke 6 --stroke-ref 100`), and fills/opacities are forced to full white so every logo and map is instantly recognizable in `π`.
-- **Uniform 100% opacity**: every visible `π` glyph has weight `w = 1.0`, constant alpha per theme, zero shimmer, zero faint glyphs.
+- **Uniform opacity**: every visible `π` glyph has weight `w = 1.0` (zero shimmer, zero faint glyphs) at the exact subtle site levels: D1 Obsidienne `rgba(224, 224, 228, 0.25)`, L1 Brume `rgba(66, 138, 176, 0.42)`; watermark `0.20` / `0.32`.
 - **15px orthogonal grid**: single centered emblem with generous negative space, no full-screen tapestry, no text inside SVGs.
 - **Contemplative rhythm**: `5.0s` hold + `1.5s` M1 Flux Fluide morph per motif, deterministic over normalized time `t` so frame `t = 1` equals frame `t = 0` exactly.
-- **Static pi signature**: `--watermark` / `config.json` renders a discreet `π`-glyph signature fixed in the bottom-right corner (clear of the Ubuntu dock). Default is empty in repo code.
+- **Static pi signature**: `--watermark` / `config.json` renders a discreet `π`-glyph signature on a dedicated fine micro-grid (>= 8 net rows) fixed in the bottom-right corner with generous margins (48px right, 40px bottom), clear of the Ubuntu dock. Default is empty in repo code.
 - **Locked themes**: exact D1 Obsidienne (`dark`) and L1 Brume (`light`) gradients from `../tokens/tokens.css`, cached offscreen.
-- **Word motifs**: `words` in `config.json` are interleaved after every 2 SVGs as `π`-character mosaics on the same 15px grid.
+- **Word motifs**: `words` in `config.json` are interleaved after every 2 SVGs as `π`-character mosaics on the 15px grid, with 2-line wrapping and >= 10 net rows of `π` per letter.
+- **Heartbeat interleave**: `interleave_svg` + `interleave_every` in `config.json` re-insert a chosen SVG (e.g. the `π` symbol) every N motifs, never twice in a row.
 
 ## Files
 
@@ -35,7 +36,9 @@ Agnostic, offline, 100% SVG-driven dynamic wallpaper generator for Ubuntu GNOME 
   "watermark": "<signature rendered in pi glyphs>",
   "hold_s": 5.0,
   "morph_s": 1.5,
-  "words": ["<word>", "<word>"]
+  "words": ["<word>", "<word>"],
+  "interleave_svg": "pi.svg",
+  "interleave_every": 3
 }
 ```
 

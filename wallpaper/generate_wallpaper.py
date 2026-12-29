@@ -113,20 +113,40 @@ def build_motifs(svgs: list[Path], config: dict, min_stroke: float, stroke_ref: 
     config_dir = config.get("_config_dir")
     data_path = Path(config_dir) / "motifs.data.js" if config_dir else WALLPAPER_DIR / "motifs.data.js"
 
+    interleave_name = str(config.get("interleave_svg", "")).strip().lower()
+    interleave_every = max(0, int(config.get("interleave_every", 0)))
+    interleave_id = "svg-interleave"
+    interleave_svg = None
+    base_svgs: list[Path] = []
+    for path in svgs:
+        if interleave_name and path.name.lower() == interleave_name:
+            interleave_svg = sanitize_svg(path.read_text(encoding="utf-8"), min_stroke, stroke_ref)
+        else:
+            base_svgs.append(path)
+
     motifs: list[dict] = []
     si = wi = 0
-    while si < len(svgs) or wi < len(words):
+    while si < len(base_svgs) or wi < len(words):
         for _ in range(2):
-            if si < len(svgs):
+            if si < len(base_svgs):
                 motifs.append({
                     "type": "svg",
                     "id": f"svg-{si:02d}",
-                    "svg": sanitize_svg(svgs[si].read_text(encoding="utf-8"), min_stroke, stroke_ref),
+                    "svg": sanitize_svg(base_svgs[si].read_text(encoding="utf-8"), min_stroke, stroke_ref),
                 })
                 si += 1
         if wi < len(words):
             motifs.append({"type": "text", "id": f"word-{wi:02d}", "text": words[wi]})
             wi += 1
+
+    # Insert the heartbeat motif every N base motifs, never twice in a row.
+    if interleave_svg and interleave_every > 0:
+        woven: list[dict] = []
+        for idx, motif in enumerate(motifs, 1):
+            woven.append(motif)
+            if idx % interleave_every == 0 and idx < len(motifs) and woven[-1]["id"] != interleave_id:
+                woven.append({"type": "svg", "id": interleave_id, "svg": interleave_svg})
+        motifs = woven
 
     data = {
         "motifs": motifs,
@@ -295,7 +315,9 @@ def main() -> None:
     print(f"Discovered {len(svgs)} SVG files in {logos_dir}", flush=True)
     motifs, watermark, hold_s, morph_s, data_path = build_motifs(svgs, config, args.min_stroke, args.stroke_ref, args.watermark)
     cycle_s = len(motifs) * (hold_s + morph_s)
-    print(f"Compiled {len(motifs)} motifs ({len(svgs)} SVG + {len(motifs) - len(svgs)} words), "
+    print(f"Compiled {len(motifs)} motifs ({len(svgs)} SVG, "
+          f"{sum(1 for m in motifs if m['type'] == 'text')} words, "
+          f"{sum(1 for m in motifs if m['id'] == 'svg-interleave')} heartbeat interleave), "
           f"hold={hold_s}s morph={morph_s}s cycle={cycle_s}s, watermark={'set' if watermark else 'empty'}", flush=True)
     print(f"User data (outside git): {data_path}", flush=True)
 
