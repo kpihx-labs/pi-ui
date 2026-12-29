@@ -8,25 +8,29 @@ const FORMATS = {
 };
 
 const MOTIFS = [
-  ["shape:pi", "pi.svg"],
-  ["shape:bulb", "bulb.svg"],
-  ["shape:africa", "africa.svg"],
-  ["shape:cameroon", "cameroon.svg"],
-  ["shape:kpihx-hood", "kpihx-hood.svg"],
-  ["shape:globe", "globe.svg"],
-  ["shape:world", "world.svg"],
-  ["text:KπX", "Texte KπX"],
-  ["text:LABS", "Texte LABS"],
-  ["text:FLUID", "Texte FLUID"]
+  ["logo:labs", "Logo KπX-Labs (ampoule π)"],
+  ["logo:kpihx", "Logo KπX (capuche + PC KπX)"],
+  ["logo:fluid", "Logo Fluid (goutte)"],
+  ["shape:sciencurious-child", "Logo ScienCurious (enfant curieux)"],
+  ["logo:sciencurious", "Logo ScienCurious (trait fin)"],
+  ["logo:techskills", "Logo TechSkills (circuit)"],
+  ["logo:hypehorizon", "Logo HypeHorizon (horizon)"],
+  ["shape:kpihx-hood", "Silhouette KπX (plein)"],
+  ["shape:pi", "Forme π"],
+  ["shape:africa", "Carte Afrique"],
+  ["shape:cameroon", "Carte Cameroun"],
+  ["shape:globe", "Globe"],
+  ["shape:world", "Monde"],
+  ["text:KπX", "Texte KπX"]
 ];
 
 const PRESETS = {
-  "kpihx-labs": { format: "1584x396", motif: "shape:bulb", eyebrow: "kpihx-labs.com", title: "KπX-Labs", sub: "Reducing friction between ideas and reality.", file: "banner-kpihx-labs.png" },
-  "kpihx": { format: "2560x1440", motif: "shape:kpihx-hood", eyebrow: "kpihx", title: "KπX", sub: "Ideas & System Architect...", file: "banner-kpihx.png" },
-  "fluid": { format: "2560x1440", motif: "shape:globe", eyebrow: "Fluid", title: "Fluid", sub: "For a fluid and sovereign infrastructure.", file: "banner-fluid.png" },
-  "sciencurious": { format: "2560x1440", motif: "shape:globe", eyebrow: "ScienCurious", title: "ScienCurious", sub: "L'intuition d'abord, les équations ensuite.", file: "banner-sciencurious.png" },
-  "techskills": { format: "1200x630", motif: "shape:bulb", eyebrow: "TechSkills", title: "TechSkills", sub: "Repousser les limites du possible.", file: "og-techskills.png" },
-  "hypehorizon": { format: "820x312", motif: "shape:world", eyebrow: "HypeHorizon", title: "HypeHorizon", sub: "Regarder l'horizon, garder les pieds sur terre.", file: "banner-hypehorizon.png" }
+  "kpihx-labs": { format: "1584x396", motif: "logo:labs", eyebrow: "kpihx-labs.com", title: "KπX-Labs", sub: "Reducing friction between ideas and reality.", file: "banner-kpihx-labs.png" },
+  "kpihx": { format: "1584x396", motif: "logo:kpihx", eyebrow: "kpihx", title: "KπX", sub: "Ideas & System Architect...", file: "banner-kpihx.png" },
+  "fluid": { format: "1584x396", motif: "logo:fluid", eyebrow: "fluid.kpihx-labs.com", title: "Fluid", sub: "For a fluid and sovereign infrastructure.", file: "banner-fluid.png" },
+  "sciencurious": { format: "2560x1440", motif: "shape:sciencurious-child", eyebrow: "ScienCurious", title: "ScienCurious", sub: "L'intuition d'abord, les équations ensuite.", file: "banner-sciencurious.png" },
+  "techskills": { format: "2560x1440", motif: "logo:techskills", eyebrow: "TechSkills", title: "TechSkills", sub: "Repousser les limites du possible.", file: "banner-techskills.png" },
+  "hypehorizon": { format: "2560x1440", motif: "logo:hypehorizon", eyebrow: "HypeHorizon", title: "HypeHorizon", sub: "Regarder l'horizon, garder les pieds sur terre.", file: "banner-hypehorizon.png" }
 };
 
 const PRESET_LABELS = {
@@ -38,26 +42,129 @@ const PRESET_LABELS = {
   "hypehorizon": "HypeHorizon"
 };
 
-const svgCache = new Map();
+const svgImgCache = new Map();
 
 function hash2d(x, y) {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
   return n - Math.floor(n);
 }
 
-async function loadSvg(name) {
-  if (svgCache.has(name)) return svgCache.get(name);
-  const res = await fetch(`pi/shapes/${name}.svg`);
+async function loadSvgImage(kind, name) {
+  const key = `${kind}:${name}`;
+  if (svgImgCache.has(key)) return svgImgCache.get(key);
+  const url = kind === "logo" ? `logos/${name}.svg` : `pi/shapes/${name}.svg`;
+  const res = await fetch(url);
   if (!res.ok) return null;
-  const xml = await res.text();
-  const doc = new DOMParser().parseFromString(xml, "image/svg+xml");
-  const svg = doc.querySelector("svg");
-  if (!svg) return null;
-  const vb = (svg.getAttribute("viewBox") || "0 0 100 100").trim().split(/[\s,]+/).map(Number);
-  const paths = [...svg.querySelectorAll("path")].map((p) => new Path2D(p.getAttribute("d") || ""));
-  const data = { vbW: vb[2] || 100, vbH: vb[3] || 100, paths };
-  svgCache.set(name, data);
-  return data;
+  let xml = await res.text();
+  // Normalize adaptive CSS variables and default colors to solid white for crisp alpha sampling
+  xml = xml.replace(/<style[\s\S]*?<\/style>/gi, "");
+  xml = xml.replace(/var\([^)]+\)/g, "#ffffff");
+  xml = xml.replace(/currentColor/gi, "#ffffff");
+  if (kind === "shape") {
+    // Shapes use implicit black fill; force solid white fill on root svg
+    xml = xml.replace(/<svg\b/, '<svg fill="#ffffff"');
+  }
+  const vbMatch = xml.match(/viewBox=["']([^"']+)["']/i);
+  const vb = vbMatch ? vbMatch[1].trim().split(/[\s,]+/).map(Number) : [0, 0, 64, 64];
+  const vbW = vb[2] || 64;
+  const vbH = vb[3] || 64;
+  // Slightly thicken thin 2px strokes on 64x64 adaptive logos so π-mosaic contours stay bold and crisp
+  if (kind === "logo" && vbW <= 64) {
+    xml = xml.replace(/stroke-width=["']([0-9.]+)["']/g, (_, w) => {
+      const nw = Math.max(3.1, parseFloat(w) * 1.35);
+      return `stroke-width="${nw.toFixed(2)}"`;
+    });
+  }
+  const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+  const blobUrl = URL.createObjectURL(blob);
+  const img = await new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => { URL.revokeObjectURL(blobUrl); resolve(im); };
+    im.onerror = () => { URL.revokeObjectURL(blobUrl); resolve(null); };
+    im.src = blobUrl;
+  });
+  if (!img) return null;
+  const entry = { img, vbW, vbH };
+  svgImgCache.set(key, entry);
+  return entry;
+}
+
+// Airy 1-cell π watermark ("KπX-Labs") matching the Ubuntu desktop wallpaper
+function buildWatermarkGlyphs(text, W, H, isYouTube) {
+  const scale = W / 1280;
+  const cell = isYouTube ? 8 : Math.max(4.5, Math.round(5.0 * scale * 2) / 2);
+  const rows = 6;
+  const glyphH = rows * cell;
+
+  // Render each character individually with clean airy 1-cell inter-letter spacing
+  const chars = [...text];
+  const probe = document.createElement("canvas");
+  const pctx = probe.getContext("2d", { willReadFrequently: true });
+  const charBitmaps = [];
+  let totalCols = 0;
+  const gapCols = 1;
+
+  for (const ch of chars) {
+    const cw = Math.max(6, Math.round(rows * (ch === "-" ? 0.55 : ch === "π" ? 0.95 : 0.88)));
+    probe.width = cw;
+    probe.height = rows;
+    pctx.clearRect(0, 0, cw, rows);
+    pctx.fillStyle = "#fff";
+    pctx.font = `500 ${Math.round(rows * 0.96)}px "JetBrains Mono", "Inter", sans-serif`;
+    pctx.textAlign = "center";
+    pctx.textBaseline = "middle";
+    pctx.fillText(ch, cw / 2, rows / 2 + 0.3);
+    const d = pctx.getImageData(0, 0, cw, rows).data;
+
+    let minC = cw, maxC = -1;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cw; c++) {
+        if (d[(r * cw + c) * 4 + 3] > 95) {
+          if (c < minC) minC = c;
+          if (c > maxC) maxC = c;
+        }
+      }
+    }
+    if (maxC < minC) { minC = 0; maxC = 1; }
+    const wCols = maxC - minC + 1;
+    const pts = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = minC; c <= maxC; c++) {
+        if (d[(r * cw + c) * 4 + 3] > 95) {
+          pts.push([c - minC, r]);
+        }
+      }
+    }
+    charBitmaps.push({ wCols, pts });
+    totalCols += wCols + gapCols;
+  }
+  if (totalCols > 0) totalCols -= gapCols;
+
+  const totalW = totalCols * cell;
+  // Position cleanly in bottom-right corner with zero overlap against the right-side logo
+  let rightX, bottomY;
+  if (isYouTube) {
+    rightX = (W + 1546) / 2 - 20;
+    bottomY = (H + 423) / 2 - 12;
+  } else {
+    rightX = W - Math.round(W * 0.024);
+    bottomY = H - Math.round(H * 0.042);
+  }
+  const startX = rightX - totalW;
+  const startY = bottomY - glyphH;
+
+  const out = [];
+  let cursorCol = 0;
+  for (const cb of charBitmaps) {
+    for (const [dc, r] of cb.pts) {
+      out.push({
+        x: Math.round(startX + (cursorCol + dc + 0.5) * cell),
+        y: Math.round(startY + (r + 0.5) * cell)
+      });
+    }
+    cursorCol += cb.wCols + gapCols;
+  }
+  return { cell, pts: out };
 }
 
 export function mountBanners() {
@@ -67,7 +174,7 @@ export function mountBanners() {
       <div>
         <div class="studio-kicker">03 / Publication</div>
         <h1 class="studio-title">Bannieres &amp; Covers</h1>
-        <p class="studio-sub">Rendu vectoriel natif, fond orthogonal π, export PNG pleine resolution.</p>
+        <p class="studio-sub">Texte a gauche, logo en mosaique π a droite, signature KπX-Labs en bas a droite.</p>
       </div>
       <span class="studio-head-note">4 formats · 6 presets</span>
     </div>
@@ -96,7 +203,7 @@ export function mountBanners() {
           <select id="b-format">${Object.entries(FORMATS).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
         </div>
         <div class="studio-field">
-          <label for="b-motif">Motif π</label>
+          <label for="b-motif">Motif π (droite)</label>
           <select id="b-motif">${MOTIFS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
         </div>
         <div class="studio-field">
@@ -140,8 +247,8 @@ export function mountBanners() {
       lin.addColorStop(1, "#0e0e11");
       ctx.fillStyle = lin;
       ctx.fillRect(0, 0, W, H);
-      const r1 = ctx.createRadialGradient(W * 0.88, H * 0.22, 0, W * 0.88, H * 0.22, Math.max(W, H) * 0.65);
-      r1.addColorStop(0, "rgba(220, 220, 224, 0.06)");
+      const r1 = ctx.createRadialGradient(W * 0.84, H * 0.28, 0, W * 0.84, H * 0.28, Math.max(W, H) * 0.62);
+      r1.addColorStop(0, "rgba(220, 220, 224, 0.065)");
       r1.addColorStop(1, "transparent");
       ctx.fillStyle = r1;
       ctx.fillRect(0, 0, W, H);
@@ -153,7 +260,7 @@ export function mountBanners() {
       lin.addColorStop(1, "#bcd6e7");
       ctx.fillStyle = lin;
       ctx.fillRect(0, 0, W, H);
-      const r1 = ctx.createRadialGradient(W * 0.12, H * 0.14, 0, W * 0.12, H * 0.14, Math.max(W, H) * 0.6);
+      const r1 = ctx.createRadialGradient(W * 0.14, H * 0.16, 0, W * 0.14, H * 0.16, Math.max(W, H) * 0.6);
       r1.addColorStop(0, "rgba(250, 253, 255, 0.92)");
       r1.addColorStop(1, "transparent");
       ctx.fillStyle = r1;
@@ -162,9 +269,11 @@ export function mountBanners() {
   }
 
   async function drawPiLayer(W, H, dark, motif) {
+    const isYouTube = W === 2560 && H === 1440;
     const scale = W / 1280;
-    const cell = Math.max(10, Math.round(14 * scale));
-    const fontPx = Math.max(10, Math.round(13 * scale));
+    // Fine orthogonal π grid so KπX on laptop, Fluid drop, and ScienCurious child stay razor-sharp
+    const cell = isYouTube ? 10 : Math.max(6, Math.round(6.8 * scale));
+    const fontPx = Math.max(6, Math.round(cell * 0.94));
     const cols = Math.ceil(W / cell);
     const rows = Math.ceil(H / cell);
     off.width = cols;
@@ -172,26 +281,41 @@ export function mountBanners() {
     octx.clearRect(0, 0, cols, rows);
     octx.fillStyle = "#fff";
 
-    const isShape = motif.startsWith("shape:");
-    const val = motif.slice(motif.indexOf(":") + 1);
-    const boxW = Math.floor(cols * (isShape ? 0.40 : 0.82));
-    const boxH = Math.floor(rows * (isShape ? 0.84 : 0.72));
-    const bx = isShape ? Math.floor(cols * 0.56) : Math.floor((cols - boxW) * 0.5);
-    const by = Math.floor((rows - boxH) * 0.5);
+    const sep = motif.indexOf(":");
+    const kind = sep > 0 ? motif.slice(0, sep) : "shape";
+    const val = sep > 0 ? motif.slice(sep + 1) : motif;
 
-    if (isShape) {
-      const svg = await loadSvg(val);
-      if (svg) {
-        const s = Math.min(boxW / svg.vbW, boxH / svg.vbH);
-        const dw = svg.vbW * s, dh = svg.vbH * s;
-        octx.save();
-        octx.translate(bx + (boxW - dw) / 2, by + (boxH - dh) / 2);
-        octx.scale(s, s);
-        svg.paths.forEach((p) => octx.fill(p, "evenodd"));
-        octx.restore();
+    // Dedicated RIGHT zone (never overlapping left text block OR bottom-right watermark!)
+    let bx, by, boxW, boxH;
+    if (isYouTube) {
+      // Right side inside YouTube 1546x423 safe area, lifted cleanly above bottom-right watermark
+      const safeRight = (W + 1546) / 2;
+      const safeTop = (H - 423) / 2;
+      const rightZoneX = W * 0.58;
+      const rightZoneW = safeRight - rightZoneX - 36;
+      const rightZoneH = 315;
+      bx = Math.floor(rightZoneX / cell);
+      boxW = Math.floor(rightZoneW / cell);
+      boxH = Math.floor(rightZoneH / cell);
+      by = Math.floor((safeTop + 26) / cell);
+    } else {
+      boxW = Math.floor(cols * 0.30);
+      boxH = Math.floor(rows * 0.72);
+      bx = Math.floor(cols * 0.62);
+      by = Math.floor((rows - boxH) * 0.36);
+    }
+
+    if (kind === "logo" || kind === "shape") {
+      const entry = await loadSvgImage(kind, val);
+      if (entry) {
+        const s = Math.min(boxW / entry.vbW, boxH / entry.vbH);
+        const dw = entry.vbW * s;
+        const dh = entry.vbH * s;
+        octx.imageSmoothingEnabled = true;
+        octx.drawImage(entry.img, bx + (boxW - dw) / 2, by + (boxH - dh) / 2, dw, dh);
       }
     } else {
-      let fs = Math.max(8, Math.floor(boxH * 0.84));
+      let fs = Math.max(8, Math.floor(boxH * 0.76));
       octx.font = `700 ${fs}px "Inter", sans-serif`;
       const mw = octx.measureText(val).width || 1;
       if (mw > boxW * 0.94) {
@@ -204,20 +328,29 @@ export function mountBanners() {
     }
 
     const data = octx.getImageData(0, 0, cols, rows).data;
-    const rgb = dark ? "224, 224, 228" : "66, 138, 176";
-    const baseAlpha = dark ? 0.27 : 0.40;
+    const rgb = dark ? "226, 226, 232" : "56, 128, 168";
+    const baseAlpha = dark ? 0.34 : 0.44;
     ctx.font = `500 ${fontPx}px "JetBrains Mono", monospace`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const idx = (r * cols + c) * 4 + 3;
-        if (data[idx] > 90 && hash2d(c + 13, r + 7) <= 0.93) {
-          const w = 0.75 + hash2d(c, r) * 0.25;
+        if (data[idx] > 72) {
+          const w = 0.88 + hash2d(c, r) * 0.12;
           ctx.fillStyle = `rgba(${rgb}, ${(baseAlpha * w).toFixed(3)})`;
           ctx.fillText("π", Math.round(c * cell + cell / 2), Math.round(r * cell + cell / 2));
         }
       }
+    }
+
+    // Airy bottom-right KπX-Labs π watermark on EVERY banner
+    const wm = buildWatermarkGlyphs("KπX-Labs", W, H, isYouTube);
+    const wmFont = Math.max(5, Math.round(wm.cell * 0.92));
+    ctx.font = `500 ${wmFont}px "JetBrains Mono", monospace`;
+    ctx.fillStyle = dark ? "rgba(220, 220, 226, 0.28)" : "rgba(42, 108, 146, 0.36)";
+    for (const pt of wm.pts) {
+      ctx.fillText("π", pt.x, pt.y);
     }
   }
 
@@ -230,42 +363,56 @@ export function mountBanners() {
     const accent = dark ? "#d4a15e" : "#1d6f96";
 
     ctx.save();
-    ctx.shadowColor = dark ? "rgba(0,0,0,0.85)" : "rgba(244,249,252,0.85)";
-    ctx.shadowBlur = Math.round(24 * scale);
+    ctx.shadowColor = dark ? "rgba(0,0,0,0.82)" : "rgba(244,249,252,0.85)";
+    ctx.shadowBlur = Math.round(22 * scale);
 
+    // Unified LEFT-aligned text block for ALL 6 banners (including YouTube inside safe zone)
+    let padX, cy, maxTextW, eyebrowSize, titleSize, subSize, dyEyebrow, dyTitle, dySub;
     if (isYouTube) {
-      const cx = W / 2, cy = H / 2;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = `500 ${Math.round(24 * scale)}px "JetBrains Mono", monospace`;
-      ctx.fillStyle = muted;
-      ctx.fillText(eyebrow, cx, cy - 92 * scale);
-      ctx.font = `600 ${Math.round(92 * scale)}px "Inter", sans-serif`;
-      ctx.fillStyle = primary;
-      ctx.fillText(title, cx, cy - 8 * scale);
-      ctx.font = `400 ${Math.round(28 * scale)}px "Inter", sans-serif`;
-      ctx.fillStyle = secondary;
-      ctx.fillText(sub, cx, cy + 72 * scale);
+      const safeLeft = (W - 1546) / 2;
+      padX = Math.round(safeLeft + 56);
+      cy = H * 0.5;
+      maxTextW = 860;
+      eyebrowSize = 26;
+      titleSize = 104;
+      subSize = 33;
+      dyEyebrow = -92;
+      dyTitle = -4;
+      dySub = 82;
     } else {
-      const padX = Math.round(W * 0.075);
-      const cy = H * 0.5;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.beginPath();
-      ctx.arc(padX + 5 * scale, cy - H * 0.17, 4.5 * scale, 0, Math.PI * 2);
-      ctx.fillStyle = accent;
-      ctx.fill();
-      ctx.font = `500 ${Math.round(17 * scale)}px "JetBrains Mono", monospace`;
-      ctx.fillStyle = muted;
-      ctx.fillText(eyebrow, padX + 18 * scale, cy - H * 0.17);
-      const titleSize = H < 420 ? Math.round(52 * scale) : Math.round(68 * scale);
-      ctx.font = `600 ${titleSize}px "Inter", sans-serif`;
-      ctx.fillStyle = primary;
-      ctx.fillText(title, padX, cy + H * 0.01);
-      ctx.font = `400 ${Math.round(21 * scale)}px "Inter", sans-serif`;
-      ctx.fillStyle = secondary;
-      ctx.fillText(sub, padX, cy + H * 0.18);
+      padX = Math.round(W * 0.068);
+      cy = H * 0.5;
+      maxTextW = Math.round(W * 0.50);
+      eyebrowSize = Math.round(17 * scale);
+      titleSize = H < 420 ? Math.round(52 * scale) : Math.round(66 * scale);
+      subSize = Math.round(21 * scale);
+      dyEyebrow = -H * 0.19;
+      dyTitle = H * 0.01;
+      dySub = H * 0.20;
     }
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+
+    // Accent dot + eyebrow
+    const dotR = isYouTube ? 6 : 4.5 * scale;
+    ctx.beginPath();
+    ctx.arc(padX + dotR, cy + dyEyebrow, dotR, 0, Math.PI * 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.font = `500 ${eyebrowSize}px "JetBrains Mono", monospace`;
+    ctx.fillStyle = muted;
+    ctx.fillText(eyebrow, padX + dotR * 3.4, cy + dyEyebrow, maxTextW);
+
+    // Title
+    ctx.font = `600 ${titleSize}px "Inter", sans-serif`;
+    ctx.fillStyle = primary;
+    ctx.fillText(title, padX, cy + dyTitle, maxTextW);
+
+    // Slogan (auto-fit width cleanly, never colliding with right π logo)
+    ctx.font = `400 ${subSize}px "Inter", sans-serif`;
+    ctx.fillStyle = secondary;
+    ctx.fillText(sub, padX, cy + dySub, maxTextW);
     ctx.restore();
 
     if (showSafe && isYouTube) {
