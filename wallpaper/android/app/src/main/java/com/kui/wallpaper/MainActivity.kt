@@ -3,6 +3,7 @@ package com.kui.wallpaper
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -18,7 +19,7 @@ import java.io.File
 
 /**
  * Minimal launcher with a single action: open the system live wallpaper picker
- * targeted at KuiWallpaperService, plus status of the loaded MP4.
+ * targeted at KuiWallpaperService, plus status of both dark and light videos.
  */
 class MainActivity : Activity() {
     private var statusView: TextView? = null
@@ -73,16 +74,42 @@ class MainActivity : Activity() {
         statusView?.text = buildStatus()
     }
 
-    private fun buildStatus(): String {
-        val privateFile = getExternalFilesDir(null)?.let { File(it, "wallpaper.mp4") }
-        val publicFile = File("/sdcard/DCIM/K-UI-Wallpapers/kui-mobile-dark.mp4")
-        val active = listOfNotNull(privateFile, publicFile).firstOrNull { it.isFile && it.length() > 0L }
-        return if (active == null) {
-            getString(R.string.status_missing, privateFile?.path ?: "")
+    private fun isDarkMode(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    private fun firstExisting(vararg candidates: File?): File? =
+        candidates.firstOrNull { it != null && it.isFile && it.length() > 0L }
+
+    private fun describe(file: File?): String =
+        if (file == null) getString(R.string.video_missing)
+        else getString(R.string.video_ready, sourceLabel(file), file.length() / 1024 / 1024)
+
+    private fun sourceLabel(file: File): String {
+        val privateDir = getExternalFilesDir(null)
+        return if (privateDir != null && file.parentFile?.canonicalPath == privateDir.canonicalPath) {
+            getString(R.string.source_private)
         } else {
-            val source = if (active == privateFile) getString(R.string.source_private) else getString(R.string.source_public)
-            getString(R.string.status_ready, source, active.path, active.length() / 1024 / 1024)
+            getString(R.string.source_public)
         }
+    }
+
+    private fun buildStatus(): String {
+        val privateDir = getExternalFilesDir(null)
+        val publicDir = File("/sdcard/DCIM/K-UI-Wallpapers")
+        val fallback = privateDir?.let { File(it, "wallpaper.mp4") }
+        val dark = firstExisting(
+            privateDir?.let { File(it, "wallpaper-dark.mp4") },
+            File(publicDir, "kui-mobile-dark.mp4"),
+            fallback,
+        )
+        val light = firstExisting(
+            privateDir?.let { File(it, "wallpaper-light.mp4") },
+            File(publicDir, "kui-mobile-light.mp4"),
+            fallback,
+        )
+        val mode = getString(if (isDarkMode()) R.string.theme_dark else R.string.theme_light)
+        return getString(R.string.status_auto, mode, describe(dark), describe(light))
     }
 
     private fun applyLiveWallpaper() {

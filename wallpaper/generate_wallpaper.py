@@ -109,6 +109,7 @@ def load_config(config_path: Path) -> dict:
 LAYOUT_KEYS = {
     "motif_center_y_pct", "motif_box_w_pct", "motif_box_h_pct",
     "watermark_pos", "watermark_y_pct", "safe_zone_y",
+    "pi_alpha", "watermark_alpha", "pi_alpha_scale", "watermark_alpha_scale",
 }
 
 
@@ -297,7 +298,7 @@ def render_png(playwright, data_path: Path, theme: str, width: int, height: int,
 def render_control_sheet(playwright, data_path: Path, motifs: list[dict], hold_s: float, morph_s: float,
                          out_path: Path, width: int = 960, height: int = 600, layout: dict | None = None,
                          tile_w: int | None = None, cols: int | None = None,
-                         selected: list[str] | None = None) -> None:
+                         selected: list[str] | None = None, theme: str = "dark") -> None:
     from PIL import Image, ImageDraw
     import io
 
@@ -329,7 +330,7 @@ def render_control_sheet(playwright, data_path: Path, motifs: list[dict], hold_s
     sheet = Image.new("RGB", (cols * cw, rows * ch), (8, 8, 10))
     draw = ImageDraw.Draw(sheet)
     portrait = height > width
-    browser, page, info = open_page(playwright, data_path, "dark", width, height, 1, layout)
+    browser, page, info = open_page(playwright, data_path, theme, width, height, 1, layout)
     print(f"  control sheet: {info['count']} motifs at {width}x{height}, {len(picked)} frames", flush=True)
     for i, (label, motif) in enumerate(picked):
         idx = next((j for j, m in enumerate(motifs) if m is motif), 0)
@@ -393,6 +394,13 @@ def main() -> None:
     ap.add_argument("--watermark-pos", choices=["bottom-right", "bottom-center"])
     ap.add_argument("--watermark-y-pct", type=float)
     ap.add_argument("--safe-zone-y", help="Motif safe zone as START,END percentages, e.g. 52,80")
+    ap.add_argument("--pi-alpha", type=float, help="Pi glyph opacity override (0..1)")
+    ap.add_argument("--watermark-alpha", type=float, help="Watermark opacity override (0..1)")
+    ap.add_argument("--pi-alpha-scale", type=float, help="Multiply theme pi opacity by this factor")
+    ap.add_argument("--watermark-alpha-scale", type=float, help="Multiply theme watermark opacity by this factor")
+    ap.add_argument("--control-sheet-theme", default="dark", choices=["dark", "light"])
+    ap.add_argument("--control-sheet-cols", type=int)
+    ap.add_argument("--control-sheet-tile-w", type=int)
     ap.add_argument("--skip-video", action="store_true")
     ap.add_argument("--skip-png", action="store_true", help="Skip PNG fallbacks (useful for secondary resolution renders)")
     ap.add_argument("--preview", choices=["dark", "light"], help="Render one still PNG into wallpaper/ for inspection")
@@ -411,7 +419,9 @@ def main() -> None:
         if not isinstance(parsed, dict):
             raise SystemExit("--layout must be a JSON object")
         layout_override.update({k: v for k, v in parsed.items() if k in LAYOUT_KEYS})
-    for key in ("motif_center_y_pct", "motif_box_w_pct", "motif_box_h_pct", "watermark_pos", "watermark_y_pct"):
+    for key in ("motif_center_y_pct", "motif_box_w_pct", "motif_box_h_pct", "watermark_pos",
+                "watermark_y_pct", "pi_alpha", "watermark_alpha",
+                "pi_alpha_scale", "watermark_alpha_scale"):
         val = getattr(args, key)
         if val is not None:
             layout_override[key] = val
@@ -448,7 +458,8 @@ def main() -> None:
             render_control_sheet(
                 playwright, data_path, motifs, hold_s, morph_s, control,
                 primary_w, primary_h, layout_override,
-                selected=args.control_sheet_frames,
+                tile_w=args.control_sheet_tile_w, cols=args.control_sheet_cols,
+                selected=args.control_sheet_frames, theme=args.control_sheet_theme,
             )
             return
         if args.preview:

@@ -35,14 +35,14 @@
     const HOLD_S = 5.0;
     const MORPH_S = 1.5;
 
-    // Portrait defaults place the mosaic in the lower-middle safe zone and the
-    // fixed airy watermark centered above the dock. Landscape keeps the exact
+    // Portrait defaults center the mosaic on the full screen and place the
+    // fixed airy watermark above the dock. Landscape keeps the exact
     // original desktop geometry (square centered emblem, bottom-right signature).
     const PORTRAIT_LAYOUT = {
-      motif_center_y_pct: 66,
-      motif_box_w_pct: 84,
-      motif_box_h_pct: 28,
-      safe_zone_y: [52, 80],
+      motif_center_y_pct: 50,
+      motif_box_w_pct: 86,
+      motif_box_h_pct: 36,
+      safe_zone_y: [30, 70],
       watermark_pos: "bottom-center",
       watermark_y_pct: 86.5
     };
@@ -57,39 +57,45 @@
 
     const THEMES = {
       dark: {
-        root: "#040405",
+        root: "#050507",
         piRgb: [224, 224, 228],
         baseAlpha: 0.25,
         wmAlpha: 0.20,
         linear: {
           angle: 128,
           stops: [
-            [0.00, "#030304"],
-            [0.42, "#060607"],
-            [0.75, "#0a0a0c"],
-            [1.00, "#0e0e11"]
+            [0.00, "#16161a"],
+            [0.28, "#111114"],
+            [0.56, "#0a0a0d"],
+            [0.80, "#050507"],
+            [1.00, "#0c0c10"]
           ]
         },
         radials: [
-          { x: 0.14, y: 0.12, rx: 0.75, ry: 0.62, stops: [
-            [0.00, "rgba(255, 255, 255, 0.038)"],
-            [0.46, "rgba(255, 255, 255, 0.012)"],
-            [0.72, "rgba(255, 255, 255, 0)"]
+          { x: 0.50, y: 0.32, rx: 0.95, ry: 0.62, stops: [
+            [0.00, "rgba(255, 255, 255, 0.065)"],
+            [0.45, "rgba(240, 240, 242, 0.028)"],
+            [0.78, "rgba(220, 220, 224, 0)"]
           ] },
-          { x: 0.88, y: 0.22, rx: 0.72, ry: 0.68, stops: [
-            [0.00, "rgba(220, 220, 224, 0.048)"],
-            [0.50, "rgba(180, 180, 186, 0.016)"],
-            [0.76, "rgba(180, 180, 186, 0)"]
+          { x: 0.16, y: 0.10, rx: 0.72, ry: 0.58, stops: [
+            [0.00, "rgba(255, 255, 255, 0.055)"],
+            [0.50, "rgba(235, 235, 237, 0.020)"],
+            [0.78, "rgba(235, 235, 237, 0)"]
           ] },
-          { x: 0.72, y: 0.94, rx: 0.60, ry: 0.50, stops: [
-            [0.00, "rgba(212, 161, 94, 0.030)"],
-            [0.64, "rgba(212, 161, 94, 0)"]
+          { x: 0.88, y: 0.22, rx: 0.70, ry: 0.62, stops: [
+            [0.00, "rgba(226, 226, 230, 0.050)"],
+            [0.52, "rgba(196, 196, 200, 0.016)"],
+            [0.80, "rgba(196, 196, 200, 0)"]
+          ] },
+          { x: 0.74, y: 0.92, rx: 0.62, ry: 0.48, stops: [
+            [0.00, "rgba(212, 161, 94, 0.024)"],
+            [0.66, "rgba(212, 161, 94, 0)"]
           ] }
         ]
       },
       light: {
         root: "#d7e7f2",
-        piRgb: [66, 138, 176],
+        piRgb: [52, 122, 162],
         baseAlpha: 0.42,
         wmAlpha: 0.32,
         linear: {
@@ -144,6 +150,10 @@
     let watermarkText = "";
     let layout = Object.assign({}, LANDSCAPE_LAYOUT);
     let dataLayout = {};
+    let piAlphaOverride = null;
+    let wmAlphaOverride = null;
+    let piAlphaScale = null;
+    let wmAlphaScale = null;
     let capture = params.get("capture") === "1";
     let rafId = 0;
     let playStart = 0;
@@ -212,6 +222,23 @@
         g.fillRect(-px / rx - 0.05, -py / ry - 0.05, W / rx + 0.1, H / ry + 0.1);
         g.restore();
       }
+
+      // Static achromatic dithering keeps the obsidian charcoal gradient smooth
+      // through H.264 yuv420p encoding instead of crushing it to flat black.
+      const img = g.getImageData(0, 0, canvas.width, canvas.height);
+      const data = img.data;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          const seed = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+          const h = Math.imul(seed ^ (seed >>> 13), 1274126177);
+          const n = (((h ^ (h >>> 16)) & 255) / 255 - 0.5) * 3.2;
+          const i = (y * canvas.width + x) * 4;
+          data[i] = Math.max(0, Math.min(255, data[i] + n));
+          data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + n));
+          data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + n));
+        }
+      }
+      g.putImageData(img, 0, 0);
     }
 
     function drawBackground() {
@@ -249,6 +276,33 @@
       layout.portrait = portrait;
       layout.watermark_pos = layout.watermark_pos === "bottom-center" ? "bottom-center" : "bottom-right";
       if (portrait && layout.watermark_y_pct === null) layout.watermark_y_pct = PORTRAIT_LAYOUT.watermark_y_pct;
+      piAlphaOverride = readAlpha("pi_alpha", piAlphaOverride);
+      wmAlphaOverride = readAlpha("watermark_alpha", wmAlphaOverride);
+      piAlphaScale = readNumber("pi_alpha_scale", piAlphaScale);
+      wmAlphaScale = readNumber("watermark_alpha_scale", wmAlphaScale);
+    }
+
+    function readNumber(key, fallback) {
+      const raw = params.has(key) ? params.get(key) : dataLayout[key];
+      if (raw === undefined || raw === null || raw === "") return fallback;
+      const n = Number(raw);
+      return Number.isFinite(n) && n > 0 ? n : fallback;
+    }
+
+    function readAlpha(key, fallback) {
+      return readNumber(key, fallback);
+    }
+
+    function effectivePiAlpha() {
+      return piAlphaOverride ?? (piAlphaScale !== null
+        ? Math.min(1, theme.baseAlpha * piAlphaScale)
+        : theme.baseAlpha);
+    }
+
+    function effectiveWatermarkAlpha() {
+      return wmAlphaOverride ?? (wmAlphaScale !== null
+        ? Math.min(1, theme.wmAlpha * wmAlphaScale)
+        : theme.wmAlpha);
     }
 
     function getBox() {
@@ -343,7 +397,8 @@
         fs = Math.max(8, Math.floor(fs * ((cols * 0.94) / measured)));
         maskCtx.font = `800 ${fs}px "DejaVu Sans", "Inter", sans-serif`;
       }
-      maskCtx.fillText(text, cols / 2, rows / 2);
+      // maxWidth hard-clamps the word to one single line, never wrapping.
+      maskCtx.fillText(text, cols / 2, rows / 2, cols * 0.94);
       const data = maskCtx.getImageData(0, 0, cols, rows).data;
       const pts = [];
       const ox = (W - cols * pitch) / 2;
@@ -451,7 +506,7 @@
       const src = targets[k];
       const dst = targets[next];
       const sprite = makeGlyphSprite(theme.piRgb, FONT_PX, 24);
-      const alpha = theme.baseAlpha;
+      const alpha = effectivePiAlpha();
 
       for (let i = 0; i < slotCount; i++) {
         const s = src[i];
@@ -481,7 +536,7 @@
       // Static, discreet watermark overlay (never animated, never shimmering).
       if (watermarkPts.length > 0) {
         if (!wmGlyph) wmGlyph = makeGlyphSprite(theme.piRgb, 5.5, 6.5);
-        ctx.globalAlpha = theme.wmAlpha;
+        ctx.globalAlpha = effectiveWatermarkAlpha();
         for (const p of watermarkPts) ctx.drawImage(wmGlyph, p.x - 3.25, p.y - 3.25, 6.5, 6.5);
       }
       ctx.globalAlpha = 1;
@@ -536,6 +591,8 @@
         height: H,
         dpr,
         layout,
+        piAlpha: effectivePiAlpha(),
+        watermarkAlpha: effectiveWatermarkAlpha(),
         cycleSeconds: motifs.length * (holdS + morphS)
       };
     }
