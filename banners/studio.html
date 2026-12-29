@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>k-ui - Banner &amp; Cover Studio</title>
+  <link rel="stylesheet" href="../tokens/tokens.css" />
+  <link rel="stylesheet" href="../css/primitives.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    .studio-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px clamp(16px, 4vw, 32px) 72px;
+      position: relative;
+      z-index: 1;
+    }
+    .studio-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .studio-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .studio-seg {
+      display: inline-flex;
+      background: var(--k-bg-surface);
+      border: 1px solid var(--k-border-subtle);
+      border-radius: var(--k-radius-sm);
+      padding: 2px;
+      flex-wrap: wrap;
+    }
+    .studio-seg button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--k-text-secondary);
+      font-family: var(--k-font-mono);
+      font-size: 11.5px;
+      padding: 6px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .studio-seg button:hover { color: var(--k-text-primary); }
+    .studio-seg button.active {
+      background: var(--k-bg-raised);
+      color: var(--k-text-primary);
+      box-shadow: inset 0 0 0 1px var(--k-border-subtle);
+    }
+    .stage {
+      background: var(--k-bg-surface);
+      border: 1px solid var(--k-border-strong);
+      border-radius: var(--k-radius-md);
+      padding: 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    #banner-canvas {
+      width: 100%;
+      height: auto;
+      max-height: 520px;
+      object-fit: contain;
+      border-radius: var(--k-radius-sm);
+      border: 1px solid var(--k-border-subtle);
+      display: block;
+    }
+    .stage-meta {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--k-font-mono);
+      font-size: 11.5px;
+      color: var(--k-text-muted);
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--k-bg-surface);
+      border: 1px solid var(--k-border-subtle);
+      border-radius: var(--k-radius-md);
+      padding: 12px 14px;
+    }
+    .field label {
+      font-family: var(--k-font-mono);
+      font-size: 11px;
+      color: var(--k-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .field input, .field select {
+      background: var(--k-bg-raised);
+      border: 1px solid var(--k-border-subtle);
+      border-radius: var(--k-radius-sm);
+      color: var(--k-text-primary);
+      font-family: var(--k-font-sans);
+      font-size: 13.5px;
+      padding: 7px 10px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--k-accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-wrap">
+    <div class="studio-top">
+      <div class="k-brand">
+        <span class="k-dot"></span>
+        <span>k-ui · Banner &amp; Cover Studio</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="k-btn" id="toggle-safe">Zone safe YouTube : OFF</button>
+        <button type="button" class="k-btn k-btn-primary" id="export-png">Exporter PNG haute résolution</button>
+      </div>
+    </div>
+
+    <div class="studio-bar">
+      <div class="studio-seg" id="preset-bar">
+        <button type="button" class="active" data-preset="og-labs">OG · KπX-Labs</button>
+        <button type="button" data-preset="og-kpihx">OG · /kpihx</button>
+        <button type="button" data-preset="yt-techskills">YouTube · TechSkills</button>
+        <button type="button" data-preset="yt-sciencurious">YouTube · ScienCurious</button>
+        <button type="button" data-preset="yt-hypehorizon">YouTube · HypeHorizon</button>
+        <button type="button" data-preset="li-kpihx">LinkedIn · KπX</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <canvas id="banner-canvas" width="1280" height="640"></canvas>
+      <div class="stage-meta">
+        <span id="meta-info">1280 × 640 px · D1 Obsidienne · motif : shape:bulb</span>
+        <span>Rendu vectoriel natif + grille orthogonale π fixe</span>
+      </div>
+    </div>
+
+    <div class="controls-grid">
+      <div class="field">
+        <label for="f-format">Format</label>
+        <select id="f-format">
+          <option value="1280x640">OpenGraph / GitHub (1280 × 640)</option>
+          <option value="2560x1440">YouTube / Wallpaper (2560 × 1440)</option>
+          <option value="1584x396">LinkedIn Cover (1584 × 396)</option>
+          <option value="1500x500">X / Twitter Cover (1500 × 500)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="f-theme">Thème</label>
+        <select id="f-theme">
+          <option value="dark">D1 Obsidienne (Sombre)</option>
+          <option value="light">L1 Brume (Clair bleuté)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="f-motif">Motif π en fond</label>
+        <select id="f-motif">
+          <option value="shape:bulb">Ampoule neurale (bulb.svg)</option>
+          <option value="shape:kpihx-hood">Silhouette capuche (kpihx-hood.svg)</option>
+          <option value="shape:africa">Afrique (africa.svg)</option>
+          <option value="shape:europe">Europe (europe.svg)</option>
+          <option value="shape:pi">Symbole π (pi.svg)</option>
+          <option value="text:KπX-Labs">Texte : KπX-Labs</option>
+          <option value="text:KπX">Texte : KπX</option>
+          <option value="text:TechSkills">Texte : TechSkills</option>
+          <option value="text:ScienCurious">Texte : ScienCurious</option>
+          <option value="text:HypeHorizon">Texte : HypeHorizon</option>
+          <option value="text:Fluid">Texte : Fluid</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="f-eyebrow">Domaine / Marque</label>
+        <input id="f-eyebrow" type="text" value="kpihx-labs.com" />
+      </div>
+
+      <div class="field">
+        <label for="f-title">Titre principal</label>
+        <input id="f-title" type="text" value="KπX-Labs" />
+      </div>
+
+      <div class="field">
+        <label for="f-sub">Ligne Litote (max 1 ligne)</label>
+        <input id="f-sub" type="text" value="Des systèmes souverains à l'intelligence ambiante." />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      "og-labs": {
+        format: "1280x640",
+        theme: "dark",
+        motif: "shape:bulb",
+        eyebrow: "kpihx-labs.com",
+        title: "KπX-Labs",
+        sub: "Des systèmes souverains à l'intelligence ambiante.",
+        filename: "og-kpihx-labs.png"
+      },
+      "og-kpihx": {
+        format: "1280x640",
+        theme: "light",
+        motif: "shape:kpihx-hood",
+        eyebrow: "kpihx-labs.com/kpihx",
+        title: "Ivann Harold Kamdem",
+        sub: "System & Ideas Architect - École Polytechnique (X24).",
+        filename: "og-kpihx.png"
+      },
+      "yt-techskills": {
+        format: "2560x1440",
+        theme: "dark",
+        motif: "text:TechSkills",
+        eyebrow: "KπX-Labs · TechSkills",
+        title: "TechSkills",
+        sub: "Systèmes, réseaux et outils locaux sans boîte noire.",
+        filename: "banner-techskills.png"
+      },
+      "yt-sciencurious": {
+        format: "2560x1440",
+        theme: "light",
+        motif: "text:ScienCurious",
+        eyebrow: "KπX-Labs · ScienCurious",
+        title: "ScienCurious",
+        sub: "Intuition physique et mathématiques en format court.",
+        filename: "banner-sciencurious.png"
+      },
+      "yt-hypehorizon": {
+        format: "2560x1440",
+        theme: "light",
+        motif: "text:HypeHorizon",
+        eyebrow: "KπX-Labs · HypeHorizon",
+        title: "HypeHorizon",
+        sub: "Actu, culture et décryptage libre de notre époque.",
+        filename: "banner-hypehorizon.png"
+      },
+      "li-kpihx": {
+        format: "1584x396",
+        theme: "light",
+        motif: "shape:africa",
+        eyebrow: "kpihx-labs.com/kpihx",
+        title: "KπX",
+        sub: "System & Ideas Architect - École Polytechnique (X24).",
+        filename: "banner-linkedin-kpihx.png"
+      }
+    };
+
+    const canvas = document.getElementById("banner-canvas");
+    const ctx = canvas.getContext("2d");
+    const off = document.createElement("canvas");
+    const octx = off.getContext("2d", { willReadFrequently: true });
+
+    const elFormat = document.getElementById("f-format");
+    const elTheme = document.getElementById("f-theme");
+    const elMotif = document.getElementById("f-motif");
+    const elEyebrow = document.getElementById("f-eyebrow");
+    const elTitle = document.getElementById("f-title");
+    const elSub = document.getElementById("f-sub");
+    const elMeta = document.getElementById("meta-info");
+    const btnSafe = document.getElementById("toggle-safe");
+
+    let showSafeZone = false;
+    let currentFilename = "og-kpihx-labs.png";
+    const svgCache = new Map();
+
+    function hash2d(x, y) {
+      const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+
+    async function loadSvg(name) {
+      if (svgCache.has(name)) return svgCache.get(name);
+      const res = await fetch(`../pi/shapes/${name}.svg`);
+      if (!res.ok) return null;
+      const xml = await res.text();
+      const doc = new DOMParser().parseFromString(xml, "image/svg+xml");
+      const svg = doc.querySelector("svg");
+      if (!svg) return null;
+      const vb = (svg.getAttribute("viewBox") || "0 0 100 100").trim().split(/[\s,]+/).map(Number);
+      const paths = [...svg.querySelectorAll("path")].map(p => new Path2D(p.getAttribute("d") || ""));
+      const data = { vbW: vb[2] || 100, vbH: vb[3] || 100, paths };
+      svgCache.set(name, data);
+      return data;
+    }
+
+    function drawBackground(W, H, theme) {
+      if (theme === "dark") {
+        // D1 Obsidienne (pure neutral monochrome, ZERO blue)
+        const lin = ctx.createLinearGradient(0, 0, W, H);
+        lin.addColorStop(0, "#030304");
+        lin.addColorStop(0.42, "#060607");
+        lin.addColorStop(0.75, "#0a0a0c");
+        lin.addColorStop(1, "#0e0e11");
+        ctx.fillStyle = lin;
+        ctx.fillRect(0, 0, W, H);
+
+        const r1 = ctx.createRadialGradient(W * 0.88, H * 0.22, 0, W * 0.88, H * 0.22, Math.max(W, H) * 0.65);
+        r1.addColorStop(0, "rgba(220, 220, 224, 0.06)");
+        r1.addColorStop(1, "transparent");
+        ctx.fillStyle = r1;
+        ctx.fillRect(0, 0, W, H);
+
+        const r2 = ctx.createRadialGradient(W * 0.70, H * 0.94, 0, W * 0.70, H * 0.94, Math.max(W, H) * 0.55);
+        r2.addColorStop(0, "rgba(212, 161, 94, 0.045)");
+        r2.addColorStop(1, "transparent");
+        ctx.fillStyle = r2;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        // L1 Brume (Banniere_Pro.png atmospheric glacier-blue gradient)
+        const lin = ctx.createLinearGradient(0, 0, W, H * 0.75);
+        lin.addColorStop(0, "#f4f9fc");
+        lin.addColorStop(0.40, "#e2eff7");
+        lin.addColorStop(0.74, "#cde1ee");
+        lin.addColorStop(1, "#bcd6e7");
+        ctx.fillStyle = lin;
+        ctx.fillRect(0, 0, W, H);
+
+        const r1 = ctx.createRadialGradient(W * 0.12, H * 0.14, 0, W * 0.12, H * 0.14, Math.max(W, H) * 0.6);
+        r1.addColorStop(0, "rgba(250, 253, 255, 0.92)");
+        r1.addColorStop(1, "transparent");
+        ctx.fillStyle = r1;
+        ctx.fillRect(0, 0, W, H);
+
+        const r2 = ctx.createRadialGradient(W * 0.90, H * 0.22, 0, W * 0.90, H * 0.22, Math.max(W, H) * 0.65);
+        r2.addColorStop(0, "rgba(132, 186, 218, 0.42)");
+        r2.addColorStop(1, "transparent");
+        ctx.fillStyle = r2;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    async function drawPiLayer(W, H, theme, motif) {
+      const scale = W / 1280;
+      const cell = Math.max(12, Math.round(16 * scale));
+      const fontPx = Math.max(11, Math.round(14 * scale));
+      const cols = Math.ceil(W / cell);
+      const rows = Math.ceil(H / cell);
+
+      off.width = cols;
+      off.height = rows;
+      octx.clearRect(0, 0, cols, rows);
+      octx.fillStyle = "#fff";
+
+      const isShape = motif.startsWith("shape:");
+      const val = motif.slice(motif.indexOf(":") + 1);
+
+      const boxW = Math.floor(cols * (isShape ? 0.44 : 0.84));
+      const boxH = Math.floor(rows * (isShape ? 0.82 : 0.72));
+      // Place shapes cleanly on the right breathing zone, text centered wide behind title
+      const bx = isShape ? Math.floor(cols * 0.54) : Math.floor((cols - boxW) * 0.5);
+      const by = Math.floor((rows - boxH) * 0.5);
+
+      if (isShape) {
+        const svg = await loadSvg(val);
+        if (svg) {
+          const s = Math.min(boxW / svg.vbW, boxH / svg.vbH);
+          const dw = svg.vbW * s, dh = svg.vbH * s;
+          octx.save();
+          octx.translate(bx + (boxW - dw) / 2, by + (boxH - dh) / 2);
+          octx.scale(s, s);
+          svg.paths.forEach(p => octx.fill(p, "evenodd"));
+          octx.restore();
+        }
+      } else {
+        let fs = Math.max(8, Math.floor(boxH * 0.82));
+        octx.font = `700 ${fs}px "Inter", sans-serif`;
+        const mw = octx.measureText(val).width || 1;
+        if (mw > boxW * 0.94) {
+          fs = Math.max(7, Math.floor(fs * ((boxW * 0.94) / mw)));
+          octx.font = `700 ${fs}px "Inter", sans-serif`;
+        }
+        octx.textAlign = "center";
+        octx.textBaseline = "middle";
+        octx.fillText(val, bx + boxW / 2, by + boxH / 2);
+      }
+
+      const data = octx.getImageData(0, 0, cols, rows).data;
+      const rgb = theme === "dark" ? "224, 224, 228" : "66, 138, 176";
+      const baseAlpha = theme === "dark" ? 0.28 : 0.42;
+
+      ctx.font = `500 ${fontPx}px "JetBrains Mono", monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = (r * cols + c) * 4 + 3;
+          if (data[idx] > 90 && hash2d(c + 13, r + 7) <= 0.93) {
+            const w = 0.72 + hash2d(c, r) * 0.30;
+            ctx.fillStyle = `rgba(${rgb}, ${(baseAlpha * w).toFixed(3)})`;
+            ctx.fillText("π", Math.round(c * cell + cell / 2), Math.round(r * cell + cell / 2));
+          }
+        }
+      }
+    }
+
+    function drawForeground(W, H, theme, eyebrow, title, sub, isYouTube) {
+      const scale = W / 1280;
+      const isDark = theme === "dark";
+      const primary = isDark ? "#ffffff" : "#050c12";
+      const secondary = isDark ? "#dcdce4" : "#152a3a";
+      const muted = isDark ? "#a6a6b0" : "#355064";
+      const accent = isDark ? "#d4a15e" : "#1d6f96";
+
+      ctx.save();
+      ctx.shadowColor = isDark ? "rgba(0,0,0,0.85)" : "rgba(244,249,252,0.85)";
+      ctx.shadowBlur = Math.round(24 * scale);
+
+      if (isYouTube) {
+        // Centered inside YouTube 1546x423 mobile safe zone
+        const cx = W / 2;
+        const cy = H / 2;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.font = `500 ${Math.round(24 * scale)}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = muted;
+        ctx.fillText(eyebrow, cx, cy - 92 * scale);
+
+        ctx.font = `600 ${Math.round(92 * scale)}px "Inter", sans-serif`;
+        ctx.fillStyle = primary;
+        ctx.fillText(title, cx, cy - 8 * scale);
+
+        ctx.font = `400 ${Math.round(28 * scale)}px "Inter", sans-serif`;
+        ctx.fillStyle = secondary;
+        ctx.fillText(sub, cx, cy + 72 * scale);
+      } else {
+        // Editorial left-aligned (OG / LinkedIn / X)
+        const padX = Math.round(W * 0.08);
+        const cy = H * 0.5;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+
+        // Accent dot + eyebrow
+        ctx.beginPath();
+        ctx.arc(padX + 5 * scale, cy - H * 0.16, 4.5 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
+        ctx.fill();
+
+        ctx.font = `500 ${Math.round(18 * scale)}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = muted;
+        ctx.fillText(eyebrow, padX + 18 * scale, cy - H * 0.16);
+
+        const titleSize = H < 450 ? Math.round(54 * scale) : Math.round(68 * scale);
+        ctx.font = `600 ${titleSize}px "Inter", sans-serif`;
+        ctx.fillStyle = primary;
+        ctx.fillText(title, padX, cy + H * 0.01);
+
+        ctx.font = `400 ${Math.round(22 * scale)}px "Inter", sans-serif`;
+        ctx.fillStyle = secondary;
+        ctx.fillText(sub, padX, cy + H * 0.17);
+      }
+      ctx.restore();
+
+      if (showSafeZone && isYouTube) {
+        const sw = 1546, sh = 423;
+        const sx = (W - sw) / 2, sy = (H - sh) / 2;
+        ctx.save();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 8]);
+        ctx.strokeRect(sx, sy, sw, sh);
+        ctx.restore();
+      }
+    }
+
+    async function render() {
+      const [W, H] = elFormat.value.split("x").map(Number);
+      const theme = elTheme.value;
+      const motif = elMotif.value;
+      const eyebrow = elEyebrow.value;
+      const title = elTitle.value;
+      const sub = elSub.value;
+      const isYouTube = W === 2560 && H === 1440;
+
+      canvas.width = W;
+      canvas.height = H;
+      drawBackground(W, H, theme);
+      await drawPiLayer(W, H, theme, motif);
+      drawForeground(W, H, theme, eyebrow, title, sub, isYouTube);
+
+      const themeName = theme === "dark" ? "D1 Obsidienne" : "L1 Brume";
+      elMeta.textContent = `${W} × ${H} px · ${themeName} · motif : ${motif}`;
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      elFormat.value = p.format;
+      elTheme.value = p.theme;
+      elMotif.value = p.motif;
+      elEyebrow.value = p.eyebrow;
+      elTitle.value = p.title;
+      elSub.value = p.sub;
+      currentFilename = p.filename;
+      document.querySelectorAll("#preset-bar button").forEach(b => b.classList.toggle("active", b.dataset.preset === key));
+      render();
+    }
+
+    document.querySelectorAll("#preset-bar button").forEach(b => {
+      b.addEventListener("click", () => applyPreset(b.dataset.preset));
+    });
+    [elFormat, elTheme, elMotif, elEyebrow, elTitle, elSub].forEach(el => {
+      el.addEventListener("input", render);
+      el.addEventListener("change", render);
+    });
+
+    btnSafe.addEventListener("click", () => {
+      showSafeZone = !showSafeZone;
+      btnSafe.textContent = "Zone safe YouTube : " + (showSafeZone ? "ON" : "OFF");
+      render();
+    });
+
+    document.getElementById("export-png").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = currentFilename;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    document.fonts.ready.then(() => applyPreset("og-labs"));
+  </script>
+</body>
+</html>

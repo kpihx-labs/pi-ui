@@ -1,0 +1,27 @@
+{
+  "name": "@kpihx/k-ui",
+  "version": "1.0.0",
+  "description": "Atmospheric monochrome UI kernel, responsive primitives, curated SVG icons, and scale-invariant π-art engine.",
+  "license": "BUSL-1.1",
+  "author": "Ivann Harold Kamdem <kapoivha@gmail.com>",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens/tokens.css",
+    "./tokens.json": "./tokens/tokens.json",
+    "./primitives.css": "./css/primitives.css",
+    "./icons.json": "./icons/icons.json",
+    "./icons": "./icons/icons.ts",
+    "./pi-field": "./pi/pi-field.ts",
+    "./pi-catalog.json": "./pi/pi-catalog.json"
+  },
+  "files": [
+    "tokens/",
+    "css/",
+    "icons/",
+    "pi/",
+    "scripts/",
+    "examples/",
+    "LICENSE",
+    "README.md"
+  ]
+}
