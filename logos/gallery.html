@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>k-ui - Sovereign Vector Logo Suite</title>
+  <link rel="stylesheet" href="../tokens/tokens.css" />
+  <link rel="stylesheet" href="../css/primitives.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px clamp(16px, 4vw, 32px) 80px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .logo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .logo-card {
+      background: var(--k-bg-surface);
+      border: 1px solid var(--k-border-subtle);
+      border-radius: var(--k-radius-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      backdrop-filter: blur(10px);
+    }
+    .logo-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .logo-head h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--k-text-primary);
+    }
+    .logo-head span {
+      font-family: var(--k-font-mono);
+      font-size: 11px;
+      color: var(--k-text-muted);
+    }
+    .dual-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stage-box {
+      border-radius: var(--k-radius-sm);
+      padding: 22px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid var(--k-border-subtle);
+    }
+    .stage-dark {
+      background: linear-gradient(128deg, #030304 0%, #0a0a0c 70%, #0e0e11 100%);
+      --logo-ink: #ffffff;
+      --logo-accent: #d4a15e;
+      color: #ffffff;
+    }
+    .stage-light {
+      background: linear-gradient(125deg, #f4f9fc 0%, #e2eff7 45%, #bcd6e7 100%);
+      --logo-ink: #050c12;
+      --logo-accent: #1d6f96;
+      color: #050c12;
+    }
+    .scale-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .stage-tag {
+      font-family: var(--k-font-mono);
+      font-size: 10px;
+      opacity: 0.65;
+      letter-spacing: 0.04em;
+    }
+    .logo-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .logo-actions button {
+      font-family: var(--k-font-mono);
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: var(--k-radius-sm);
+      border: 1px solid var(--k-border-subtle);
+      background: var(--k-bg-raised);
+      color: var(--k-text-primary);
+      cursor: pointer;
+    }
+    .logo-actions button:hover {
+      border-color: var(--k-border-strong);
+      background: var(--k-bg-hover);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="k-brand">
+        <span class="k-dot"></span>
+        <span>k-ui · Sovereign Vector Logo Suite (D1 + L1 · 16px -> 512px)</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="k-btn" id="toggle-page-theme">Basculer fond page (D1 / L1)</button>
+      </div>
+    </div>
+
+    <div class="logo-grid" id="logo-grid"></div>
+  </div>
+
+  <script>
+    const LOGOS = [
+      { id: "labs",        name: "KπX-Labs",     file: "labs.svg",        note: "Ampoule neurale · 2-tokens" },
+      { id: "kpihx",       name: "KπX",          file: "kpihx.svg",       note: "Capuche + laptop π · 2-tokens" },
+      { id: "fluid",       name: "Fluid",        file: "fluid.svg",       note: "Goutte cyan -> cobalt" },
+      { id: "techskills",  name: "TechSkills",   file: "techskills.svg",  note: "Ampoule circuit · 2-tokens" },
+      { id: "hypehorizon", name: "HypeHorizon",  file: "hypehorizon.svg", note: "Horizon géométrique · 2-tokens" },
+      { id: "sci",         name: "ScienCurious", file: "sci.svg",         note: "Erlenmeyer + atomes · 2-tokens" }
+    ];
+
+    const grid = document.getElementById("logo-grid");
+
+    async function exportPng(svgText, filename, mode) {
+      const ink = mode === "dark" ? "#ffffff" : "#050c12";
+      const accent = mode === "dark" ? "#d4a15e" : "#1d6f96";
+      const resolved = svgText
+        .replaceAll("var(--logo-ink, currentColor)", ink)
+        .replaceAll("var(--logo-accent, #d4a15e)", accent)
+        .replaceAll("var(--logo-accent, #38bdf8)", mode === "dark" ? "#38bdf8" : "#1d6f96")
+        .replaceAll("var(--logo-accent, #1d6f96)", accent);
+      const blob = new Blob([resolved], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0, 512, 512);
+        URL.revokeObjectURL(url);
+        const a = document.createElement("a");
+        a.download = filename;
+        a.href = c.toDataURL("image/png");
+        a.click();
+      };
+      img.src = url;
+    }
+
+    async function init() {
+      for (const item of LOGOS) {
+        const svgText = await fetch("./" + item.file).then(r => r.text());
+        const card = document.createElement("div");
+        card.className = "logo-card";
+        card.innerHTML = `
+          <div class="logo-head">
+            <h2>${item.name}</h2>
+            <span>${item.note}</span>
+          </div>
+          <div class="dual-stage">
+            <div class="stage-box stage-dark">
+              <div style="width:76px;height:76px;">${svgText}</div>
+              <div class="scale-row">
+                <div style="width:24px;height:24px;">${svgText}</div>
+                <div style="width:16px;height:16px;">${svgText}</div>
+              </div>
+              <span class="stage-tag">D1 OBSIDIENNE</span>
+            </div>
+            <div class="stage-box stage-light">
+              <div style="width:76px;height:76px;">${svgText}</div>
+              <div class="scale-row">
+                <div style="width:24px;height:24px;">${svgText}</div>
+                <div style="width:16px;height:16px;">${svgText}</div>
+              </div>
+              <span class="stage-tag">L1 BRUME</span>
+            </div>
+          </div>
+          <div class="logo-actions">
+            <button type="button" data-exp="dark">PNG 512px (D1)</button>
+            <button type="button" data-exp="light">PNG 512px (L1)</button>
+            <button type="button" data-dl="svg">SVG brut</button>
+          </div>
+        `;
+        card.querySelector('[data-exp="dark"]').addEventListener("click", () => exportPng(svgText, `${item.id}-dark-512.png`, "dark"));
+        card.querySelector('[data-exp="light"]').addEventListener("click", () => exportPng(svgText, `${item.id}-light-512.png`, "light"));
+        card.querySelector('[data-dl="svg"]').addEventListener("click", () => {
+          const a = document.createElement("a");
+          a.download = item.file;
+          a.href = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml" }));
+          a.click();
+        });
+        grid.appendChild(card);
+      }
+    }
+
+    document.getElementById("toggle-page-theme").addEventListener("click", () => {
+      const h = document.documentElement;
+      h.setAttribute("data-theme", h.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    init();
+  </script>
+</body>
+</html>
