@@ -15,6 +15,8 @@ Agnostic, offline, 100% SVG-driven dynamic wallpaper generator for Ubuntu GNOME 
 - **Locked themes**: exact D1 Obsidienne (`dark`) and L1 Brume (`light`) gradients from `../tokens/tokens.css`, cached offscreen.
 - **Word motifs**: `words` in `config.json` are interleaved after every 2 SVGs as `π`-character mosaics on the 15px grid, with 2-line wrapping and >= 10 net rows of `π` per letter.
 - **Heartbeat interleave**: `interleave_svg` + `interleave_every` in `config.json` re-insert a chosen SVG (e.g. the `π` symbol) every N motifs, never twice in a row.
+- **Portrait mobile safe zone**: when `height > width` (or `portrait=1`), the emblem is placed in the lower-middle band via `motif_center_y_pct`, `motif_box_w_pct`, `motif_box_h_pct` and `safe_zone_y`, and the signature is centered via `watermark_pos: "bottom-center"` and `watermark_y_pct`. Landscape geometry stays unchanged. Layout can be set in config JSON (`"layout": {...}`), via `--layout` / individual CLI flags, or via URL parameters in `render.html`.
+- **Custom sequences and duration caps**: `sequence` in config JSON selects an ordered subset of compiled motif names, and `max_duration_s` (or `--max-duration`) tightens hold/morph timing so a loop fits a strict duration budget.
 
 ## Files
 
@@ -114,6 +116,16 @@ On other distributions where the GTK4 GStreamer media backend is missing, video 
 
 ```bash
 sudo apt install libgtk-4-media-gstreamer
+```
+
+## Android live wallpaper (agnostic, no third-party dependencies)
+
+`android/` contains a minimal `com.kui.wallpaper` Android Live Wallpaper service (`KuiWallpaperService`) and launcher (`MainActivity`). It plays a silent looping MP4 with `VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING`, pauses when hidden, and reads from `getExternalFilesDir(null)/wallpaper.mp4` first (no storage permission needed), then falls back to `/sdcard/DCIM/K-UI-Wallpapers/kui-mobile-dark.mp4`. Updating the video requires only pushing a new MP4, no APK rebuild.
+
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export ANDROID_HOME="$HOME/.local/share/android-sdk"
+(cd wallpaper/android && ./gradlew assembleDebug assembleRelease --offline)
 ```
 
 ## Verify

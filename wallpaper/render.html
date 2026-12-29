@@ -35,6 +35,26 @@
     const HOLD_S = 5.0;
     const MORPH_S = 1.5;
 
+    // Portrait defaults place the mosaic in the lower-middle safe zone and the
+    // fixed airy watermark centered above the dock. Landscape keeps the exact
+    // original desktop geometry (square centered emblem, bottom-right signature).
+    const PORTRAIT_LAYOUT = {
+      motif_center_y_pct: 66,
+      motif_box_w_pct: 84,
+      motif_box_h_pct: 28,
+      safe_zone_y: [52, 80],
+      watermark_pos: "bottom-center",
+      watermark_y_pct: 86.5
+    };
+    const LANDSCAPE_LAYOUT = {
+      motif_center_y_pct: 50,
+      motif_box_w_pct: 72,
+      motif_box_h_pct: 80,
+      safe_zone_y: [10, 90],
+      watermark_pos: "bottom-right",
+      watermark_y_pct: null
+    };
+
     const THEMES = {
       dark: {
         root: "#040405",
@@ -122,6 +142,8 @@
     let slotCount = 0;
     let motifs = [];
     let watermarkText = "";
+    let layout = Object.assign({}, LANDSCAPE_LAYOUT);
+    let dataLayout = {};
     let capture = params.get("capture") === "1";
     let rafId = 0;
     let playStart = 0;
@@ -206,7 +228,39 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    function resolveLayout() {
+      const portrait = params.has("portrait")
+        ? params.get("portrait") === "1"
+        : H > W;
+      const defaults = portrait ? PORTRAIT_LAYOUT : LANDSCAPE_LAYOUT;
+      const urlLayout = {};
+      const numKeys = ["motif_center_y_pct", "motif_box_w_pct", "motif_box_h_pct", "watermark_y_pct"];
+      for (const key of numKeys) {
+        if (params.has(key) && Number.isFinite(Number(params.get(key)))) {
+          urlLayout[key] = Number(params.get(key));
+        }
+      }
+      if (params.has("watermark_pos")) urlLayout.watermark_pos = params.get("watermark_pos");
+      if (params.has("safe_zone_y")) {
+        const parts = params.get("safe_zone_y").split(",").map(Number);
+        if (parts.length === 2 && parts.every(Number.isFinite)) urlLayout.safe_zone_y = parts;
+      }
+      layout = Object.assign({}, defaults, dataLayout, urlLayout);
+      layout.portrait = portrait;
+      layout.watermark_pos = layout.watermark_pos === "bottom-center" ? "bottom-center" : "bottom-right";
+      if (portrait && layout.watermark_y_pct === null) layout.watermark_y_pct = PORTRAIT_LAYOUT.watermark_y_pct;
+    }
+
     function getBox() {
+      if (layout.portrait) {
+        const w = Math.max(18, Math.floor(COLS * layout.motif_box_w_pct / 100));
+        const h = Math.max(18, Math.floor(ROWS * layout.motif_box_h_pct / 100));
+        return {
+          w, h,
+          x: Math.floor((COLS - w) / 2),
+          y: Math.round(ROWS * layout.motif_center_y_pct / 100 - h / 2)
+        };
+      }
       const side = Math.max(18, Math.min(Math.floor(COLS * COVERAGE_W), Math.floor(ROWS * COVERAGE_H)));
       return { w: side, h: side, x: Math.floor((COLS - side) / 2), y: Math.floor((ROWS - side) / 2) };
     }
@@ -269,8 +323,12 @@
     // Slightly tighter pitch on longer words so every letter stays crystal clear on 1 line.
     function sampleText(text) {
       const pitch = text.length >= 10 ? 10 : text.length >= 8 ? 12 : CELL;
-      const cols = Math.max(24, Math.floor((W * 0.88) / pitch));
-      const rows = Math.max(12, Math.floor((H * 0.42) / pitch));
+      const cols = layout.portrait
+        ? Math.max(24, Math.floor((W * layout.motif_box_w_pct / 100) / pitch))
+        : Math.max(24, Math.floor((W * 0.88) / pitch));
+      const rows = layout.portrait
+        ? Math.max(12, Math.floor((H * layout.motif_box_h_pct / 100) / pitch))
+        : Math.max(12, Math.floor((H * 0.42) / pitch));
       maskCanvas.width = cols;
       maskCanvas.height = rows;
       maskCtx.clearRect(0, 0, cols, rows);
@@ -289,7 +347,9 @@
       const data = maskCtx.getImageData(0, 0, cols, rows).data;
       const pts = [];
       const ox = (W - cols * pitch) / 2;
-      const oy = (H - rows * pitch) / 2;
+      const oy = layout.portrait
+        ? H * layout.motif_center_y_pct / 100 - rows * pitch / 2
+        : (H - rows * pitch) / 2;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           if (data[(r * cols + c) * 4 + 3] > 80) {
@@ -326,8 +386,12 @@
         cursorX += widths[i] + charGap;
       }
       const data = g.getImageData(0, 0, totalCols, rows).data;
-      const ox = W - totalCols * step - 52;
-      const oy = H - rows * step - 42;
+      const ox = layout.watermark_pos === "bottom-center"
+        ? (W - totalCols * step) / 2
+        : W - totalCols * step - 52;
+      const oy = layout.watermark_pos === "bottom-center"
+        ? H * layout.watermark_y_pct / 100 - rows * step / 2
+        : H - rows * step - 42;
       const pts = [];
       for (let r = 0; r < rows; r++) {
         for (let col = 0; col < totalCols; col++) {
@@ -347,6 +411,7 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       COLS = Math.ceil(W / CELL);
       ROWS = Math.ceil(H / CELL);
+      resolveLayout();
       glyphSprites.clear();
       bgCache = null;
     }
@@ -456,8 +521,10 @@
       const data = window.__PI_DATA__ || {};
       motifs = Array.isArray(data.motifs) ? data.motifs : [];
       watermarkText = typeof data.watermark === "string" ? data.watermark : "";
+      dataLayout = data.layout && typeof data.layout === "object" ? data.layout : {};
       holdS = Number(data.hold_s) || holdS;
       morphS = Number(data.morph_s) || morphS;
+      resolveLayout();
       await rebuildTargets();
       renderAt(0);
       if (!capture) play();
@@ -468,6 +535,7 @@
         width: W,
         height: H,
         dpr,
+        layout,
         cycleSeconds: motifs.length * (holdS + morphS)
       };
     }
@@ -485,7 +553,7 @@
       play,
       pause,
       getInfo() {
-        return { count: motifs.length, slots: slotCount, width: W, height: H, dpr, cycleSeconds: motifs.length * (holdS + morphS) };
+        return { count: motifs.length, slots: slotCount, width: W, height: H, dpr, layout, cycleSeconds: motifs.length * (holdS + morphS) };
       }
     };
   })();
