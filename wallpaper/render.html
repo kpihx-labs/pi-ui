@@ -301,41 +301,39 @@
     }
 
     // Static discreet pi-glyph signature in bottom-right corner (dock clear).
-    // Dedicated fine micro-grid: >= 10 net rows of pi glyphs, never clipped.
+    // Crisp 1-cell-thin letter contours with generous inter-letter air gaps (never dense/mushed).
     function buildWatermark(text) {
       if (!text) return [];
-      const fontMask = 24;
-      const stride = 3;
-      const step = 5;
+      const chars = Array.from(text);
+      const fontMask = 12;
+      const charGap = 2; // 2 full empty pi columns between every letter
+      const step = 6.5;
       const c = document.createElement("canvas");
       const g = c.getContext("2d", { willReadFrequently: true });
-      g.font = `800 ${fontMask}px "DejaVu Sans", "Inter", sans-serif`;
-      const width = Math.ceil(g.measureText(text).width) + 8;
-      const height = Math.ceil(fontMask * 1.45);
-      c.width = width;
-      c.height = height;
-      g.font = `800 ${fontMask}px "DejaVu Sans", "Inter", sans-serif`;
+      g.font = `500 ${fontMask}px "DejaVu Sans", "Inter", sans-serif`;
+      const widths = chars.map(ch => Math.max(4, Math.ceil(g.measureText(ch).width)));
+      const totalCols = widths.reduce((acc, w) => acc + w, 0) + Math.max(0, chars.length - 1) * charGap + 2;
+      const rows = Math.ceil(fontMask * 1.35);
+      c.width = totalCols;
+      c.height = rows;
+      g.clearRect(0, 0, totalCols, rows);
+      g.font = `500 ${fontMask}px "DejaVu Sans", "Inter", sans-serif`;
       g.fillStyle = "#fff";
       g.textBaseline = "middle";
-      g.fillText(text, 4, height / 2);
-      const data = g.getImageData(0, 0, width, height).data;
-      const cols = Math.ceil(width / stride);
-      const rows = Math.ceil(height / stride);
-      const ox = W - cols * step - 48;
-      const oy = H - rows * step - 40;
+      let cursorX = 1;
+      for (let i = 0; i < chars.length; i++) {
+        g.fillText(chars[i], cursorX, rows / 2);
+        cursorX += widths[i] + charGap;
+      }
+      const data = g.getImageData(0, 0, totalCols, rows).data;
+      const ox = W - totalCols * step - 52;
+      const oy = H - rows * step - 42;
       const pts = [];
       for (let r = 0; r < rows; r++) {
-        for (let col = 0; col < cols; col++) {
-          let hit = false;
-          for (let sy = 0; sy < stride && !hit; sy++) {
-            for (let sx = 0; sx < stride; sx++) {
-              const px = col * stride + sx;
-              const py = r * stride + sy;
-              if (px >= width || py >= height) continue;
-              if (data[(py * width + px) * 4 + 3] > 60) { hit = true; break; }
-            }
+        for (let col = 0; col < totalCols; col++) {
+          if (data[(r * totalCols + col) * 4 + 3] > 115) {
+            pts.push({ x: ox + col * step + step / 2, y: oy + r * step + step / 2 });
           }
-          if (hit) pts.push({ x: ox + col * step + step / 2, y: oy + r * step + step / 2 });
         }
       }
       return pts;
