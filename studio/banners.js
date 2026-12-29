@@ -1,4 +1,5 @@
 import { downloadDataUrl, isDark, toast } from "./studio.js";
+import { resumePiField, setPiSpec } from "./pi-field.js";
 
 const FORMATS = {
   "1584x396": "LinkedIn · 1584 x 396",
@@ -8,20 +9,20 @@ const FORMATS = {
 };
 
 const MOTIFS = [
-  ["logo:labs", "Logo KπX-Labs (ampoule π)"],
-  ["logo:kpihx", "Logo KπX (capuche + PC KπX)"],
-  ["logo:fluid", "Logo Fluid (goutte)"],
-  ["shape:sciencurious-child", "Logo ScienCurious (enfant curieux)"],
-  ["logo:sciencurious", "Logo ScienCurious (trait fin)"],
-  ["logo:techskills", "Logo TechSkills (circuit)"],
-  ["logo:hypehorizon", "Logo HypeHorizon (horizon)"],
-  ["shape:kpihx-hood", "Silhouette KπX (plein)"],
-  ["shape:pi", "Forme π"],
-  ["shape:africa", "Carte Afrique"],
-  ["shape:cameroon", "Carte Cameroun"],
+  ["logo:labs", "KπX-Labs Logo (π bulb)"],
+  ["logo:kpihx", "KπX Logo (hood + KπX laptop)"],
+  ["logo:fluid", "Fluid Logo (drop)"],
+  ["shape:sciencurious-child", "ScienCurious Logo (curious child)"],
+  ["logo:sciencurious", "ScienCurious Logo (fine line)"],
+  ["logo:techskills", "TechSkills Logo (circuit)"],
+  ["logo:hypehorizon", "HypeHorizon Logo (horizon)"],
+  ["shape:kpihx-hood", "KπX Silhouette (solid)"],
+  ["shape:pi", "π Shape"],
+  ["shape:africa", "Africa Map"],
+  ["shape:cameroon", "Cameroon Map"],
   ["shape:globe", "Globe"],
-  ["shape:world", "Monde"],
-  ["text:KπX", "Texte KπX"]
+  ["shape:world", "World"],
+  ["text:KπX", "KπX Text"]
 ];
 
 const PRESETS = {
@@ -40,6 +41,15 @@ const PRESET_LABELS = {
   "sciencurious": "ScienCurious",
   "techskills": "TechSkills",
   "hypehorizon": "HypeHorizon"
+};
+
+const PRESET_LOGOS = {
+  "kpihx-labs": "labs",
+  "kpihx": "kpihx",
+  "fluid": "fluid",
+  "sciencurious": "sciencurious",
+  "techskills": "techskills",
+  "hypehorizon": "hypehorizon"
 };
 
 const svgImgCache = new Map();
@@ -225,8 +235,8 @@ export function mountBanners() {
     <div class="studio-head">
       <div>
         <div class="studio-kicker">03 / Publication</div>
-        <h1 class="studio-title">Bannieres &amp; Covers</h1>
-        <p class="studio-sub">Texte a gauche, logo en mosaique π a droite, signature KπX en bas a droite.</p>
+        <h1 class="studio-title">Banners &amp; Covers</h1>
+        <p class="studio-sub">Text on the left, π-mosaic logo on the right, KπX π signature at bottom right.</p>
       </div>
       <span class="studio-head-note">4 formats · 6 presets</span>
     </div>
@@ -235,7 +245,7 @@ export function mountBanners() {
       <div class="studio-sec-head">
         <span class="studio-sec-title">Presets</span>
         <div class="studio-seg" id="banner-presets">
-          ${Object.keys(PRESETS).map((k, i) => `<button type="button" data-preset="${k}" class="${i === 0 ? "active" : ""}">${PRESET_LABELS[k]}</button>`).join("")}
+          ${Object.keys(PRESETS).map((k, i) => `<button type="button" data-preset="${k}" data-pi-logo="${PRESET_LOGOS[k]}" class="${i === 0 ? "active" : ""}">${PRESET_LABELS[k]}</button>`).join("")}
         </div>
       </div>
       <div class="banner-stage">
@@ -246,8 +256,8 @@ export function mountBanners() {
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-        <button type="button" class="studio-btn" id="banner-safe">Zone safe YouTube : OFF</button>
-        <button type="button" class="studio-btn studio-btn-primary" id="banner-export">Exporter PNG HD</button>
+        <button type="button" class="studio-btn" id="banner-safe">YouTube Safe Zone: OFF</button>
+        <button type="button" class="studio-btn studio-btn-primary" id="banner-export">Export HD PNG</button>
       </div>
       <div class="studio-controls">
         <div class="studio-field">
@@ -255,15 +265,15 @@ export function mountBanners() {
           <select id="b-format">${Object.entries(FORMATS).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
         </div>
         <div class="studio-field">
-          <label for="b-motif">Motif π (droite)</label>
+          <label for="b-motif">π Motif (right)</label>
           <select id="b-motif">${MOTIFS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
         </div>
         <div class="studio-field">
-          <label for="b-eyebrow">Domaine / marque</label>
+          <label for="b-eyebrow">Domain / Brand</label>
           <input id="b-eyebrow" type="text" value="kpihx-labs.com" />
         </div>
         <div class="studio-field">
-          <label for="b-title">Titre</label>
+          <label for="b-title">Title</label>
           <input id="b-title" type="text" value="KπX-Labs" />
         </div>
         <div class="studio-field">
@@ -502,12 +512,18 @@ export function mountBanners() {
     elSub.value = p.sub;
     filename = p.file;
     root.querySelectorAll("#banner-presets button").forEach((b) => b.classList.toggle("active", b.dataset.preset === key));
+    if (PRESET_LOGOS[key]) setPiSpec("logo:" + PRESET_LOGOS[key]);
     render();
   }
 
-  root.querySelector("#banner-presets").addEventListener("click", (e) => {
+  const presetSeg = root.querySelector("#banner-presets");
+  presetSeg.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (b) applyPreset(b.dataset.preset);
+  });
+  presetSeg.addEventListener("mouseleave", resumePiField);
+  presetSeg.addEventListener("focusout", (e) => {
+    if (!presetSeg.contains(e.relatedTarget)) resumePiField();
   });
   [elFormat, elMotif, elEyebrow, elTitle, elSub].forEach((el) => {
     el.addEventListener("input", render);
@@ -515,14 +531,15 @@ export function mountBanners() {
   });
   btnSafe.addEventListener("click", () => {
     showSafe = !showSafe;
-    btnSafe.textContent = "Zone safe YouTube : " + (showSafe ? "ON" : "OFF");
+    btnSafe.textContent = "YouTube Safe Zone: " + (showSafe ? "ON" : "OFF");
     render();
   });
   root.querySelector("#banner-export").addEventListener("click", () => {
     downloadDataUrl(canvas.toDataURL("image/png"), filename);
-    toast(`${filename} exporte`);
+    toast(`${filename} exported`);
   });
   window.addEventListener("pi-theme", render);
+  window.addEventListener("pi-tab", resumePiField);
   document.fonts.ready.then(() => applyPreset("kpihx-labs"));
 
   window.piBannerRender = async (cfg) => {

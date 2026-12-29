@@ -18,7 +18,7 @@ export function toast(message) {
   toastTimer = window.setTimeout(() => toastEl.classList.remove("show"), 1800);
 }
 
-export async function copyText(text, message = "Copie") {
+export async function copyText(text, message = "Copied") {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -89,6 +89,14 @@ function activate(name) {
 
 tabs.forEach((b) => b.addEventListener("click", () => activate(b.dataset.tab)));
 drawerTabs.forEach((b) => b.addEventListener("click", () => activate(b.dataset.tab)));
+// Header brand always returns to the home tab and scrolls smoothly to top.
+document.querySelectorAll(".studio-brand").forEach((brand) => {
+  brand.addEventListener("click", (e) => {
+    e.preventDefault();
+    activate("tokens");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
 document.getElementById("menu-toggle").addEventListener("click", () => setDrawer(true));
 document.getElementById("drawer-close").addEventListener("click", () => setDrawer(false));
 backdrop.addEventListener("click", () => setDrawer(false));
@@ -98,9 +106,10 @@ const backdropCanvas = document.getElementById("pi-backdrop");
 initPiField({
   canvas: backdropCanvas,
   shapesBaseUrl: "pi/shapes",
+  logosBaseUrl: "logos",
   cellPx: 15,
   fontPx: 13.5,
-  cycleMs: 9000,
+  cycleMs: 6500,
 });
 
 const initial = (location.hash || "#tokens").replace("#", "");

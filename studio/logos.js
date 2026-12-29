@@ -1,6 +1,7 @@
-import { copyText, downloadDataUrl, isDark, toast } from "./studio.js";
+import { copyText, downloadDataUrl, isDark } from "./studio.js";
 
 const LOGOS = [
+  ["pi-ui", "π-ui"],
   ["labs", "KπX-Labs"],
   ["kpihx", "KπX"],
   ["fluid", "Fluid"],
@@ -73,22 +74,22 @@ export function mountLogos() {
       <div>
         <div class="studio-kicker">02 / Identity</div>
         <h1 class="studio-title">Logos &amp; Favicons</h1>
-        <p class="studio-sub">Dix marques adaptées, 2 tokens, de 16px à 512px.</p>
+        <p class="studio-sub">Eleven adaptive brands, 2 tokens, from 16px to 512px.</p>
       </div>
-      <span class="studio-head-note">SVG vectoriel · PNG 512px</span>
+      <span class="studio-head-note">Vector SVG · 512px PNG</span>
     </div>
 
     <div class="studio-sec">
       <div class="studio-sec-head">
-        <span class="studio-sec-title">Apercu interactif</span>
+        <span class="studio-sec-title">Interactive Preview</span>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
           <div class="studio-seg" id="logo-bg">
             <button type="button" data-bg="dark" class="active">D1</button>
             <button type="button" data-bg="light">L1</button>
-            <button type="button" data-bg="checker">Damier</button>
+            <button type="button" data-bg="checker">Checker</button>
           </div>
           <div class="studio-field" style="min-width:190px;">
-            <label for="logo-size">Taille <span id="logo-size-val">96px</span></label>
+            <label for="logo-size">Size <span id="logo-size-val">96px</span></label>
             <input id="logo-size" type="range" min="16" max="512" step="1" value="96" />
           </div>
         </div>
@@ -105,7 +106,7 @@ export function mountLogos() {
   let size = 96;
 
   grid.innerHTML = LOGOS.map(([name, label]) => `
-    <div class="logo-card" data-logo="${name}">
+    <div class="logo-card" data-logo="${name}" data-pi-logo="${name}" tabindex="0">
       <div class="logo-stage" data-bg="dark">
         <img alt="${label}" src="" />
       </div>
@@ -122,7 +123,7 @@ export function mountLogos() {
     const mode = bg === "light" ? "light" : bg === "dark" ? "dark" : (isDark() ? "dark" : "light");
     const limit = 200;
     const scale = size > limit ? limit / size : 1;
-    sizeVal.textContent = `${size}px${scale < 1 ? " · réduit" : ""}`;
+    sizeVal.textContent = `${size}px${scale < 1 ? " · scaled" : ""}`;
     grid.querySelectorAll(".logo-card").forEach(async (card) => {
       const name = card.dataset.logo;
       const stage = card.querySelector(".logo-stage");
@@ -156,7 +157,7 @@ export function mountLogos() {
     const raw = await fetchSvg(name);
     if (!raw) return;
     if (act === "svg") {
-      await copyText(raw, `${name}.svg copie`);
+      await copyText(raw, `${name}.svg copied`);
     } else {
       await renderPng(name, act, 512);
     }

@@ -370,19 +370,19 @@ export function mountLabo() {
   root.innerHTML = `
     <div class="studio-head">
       <div>
-        <div class="studio-kicker">04 / Laboratoire</div>
-        <h1 class="studio-title">Labo π &amp; Primitive Crown</h1>
-        <p class="studio-sub">M1 Flux Fluide, morphose orthogonale et couronne KπX-Labs au-dessus de π.</p>
+        <div class="studio-kicker">04 / Laboratory</div>
+        <h1 class="studio-title">π Lab &amp; Crown</h1>
+        <p class="studio-sub">M1 Fluid Flow, orthogonal morphing, and the KπX-Labs Crown above π.</p>
       </div>
       <span class="studio-head-note">1-cell π · T3 Net · D1 / L1</span>
     </div>
 
     <div class="studio-sec">
       <div class="studio-sec-head">
-        <span class="studio-sec-title">Bac à sable M1 Flux Fluide</span>
+        <span class="studio-sec-title">M1 Fluid Flow Sandbox</span>
         <div class="studio-field" style="min-width:180px;">
-          <label for="labo-word">Mot libre</label>
-          <input id="labo-word" type="text" value="KπX" placeholder="Un mot" />
+          <label for="labo-word">Free Word</label>
+          <input id="labo-word" type="text" value="KπX" placeholder="A word" />
         </div>
       </div>
       <div class="studio-seg" id="labo-motifs" style="margin-bottom:12px;">
@@ -390,13 +390,13 @@ export function mountLabo() {
       </div>
       <div class="labo-stage">
         <canvas id="labo-canvas"></canvas>
-        <span class="labo-stage-meta" id="labo-meta">M1 Flux Fluide · KπX · 1-cell π</span>
+        <span class="labo-stage-meta" id="labo-meta">M1 Fluid Flow · KπX · 1-cell π</span>
       </div>
     </div>
 
     <div class="studio-sec">
       <div class="studio-sec-head">
-        <span class="studio-sec-title">Primitive Crown · comparaison A / B</span>
+        <span class="studio-sec-title">Crown Primitive · Style A / B Comparison</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <div class="studio-seg" id="crown-style">
             <button type="button" data-style="A" class="active">Style A · Canon</button>
@@ -410,7 +410,7 @@ export function mountLabo() {
             <button type="button" data-crown-theme="dark" class="${isDark() ? "active" : ""}">D1</button>
             <button type="button" data-crown-theme="light" class="${!isDark() ? "active" : ""}">L1</button>
           </div>
-          <button type="button" class="studio-btn" id="crown-replay">Rejouer</button>
+          <button type="button" class="studio-btn" id="crown-replay">Replay</button>
         </div>
       </div>
       <div class="crown-compare">
@@ -420,7 +420,7 @@ export function mountLabo() {
             <span class="crown-card-tag" data-crown-badge="A">Canon · T3 Net</span>
           </div>
           <canvas id="crown-a" class="crown-canvas" width="600" height="330"></canvas>
-          <p class="crown-caption">KπX-Labs en typographie nette dans l'alcove au-dessus de la barre de π.</p>
+          <p class="crown-caption">KπX-Labs in crisp typography inside the alcove above the π bar.</p>
         </div>
         <div class="crown-card" data-crown-card="B">
           <div class="crown-card-head">
@@ -428,7 +428,7 @@ export function mountLabo() {
             <span class="crown-card-tag" data-crown-badge="B">Option · micro-π</span>
           </div>
           <canvas id="crown-b" class="crown-canvas" width="600" height="330"></canvas>
-          <p class="crown-caption">KπX-Labs en mosaïque aérée de π, 100% pure homogénéité.</p>
+          <p class="crown-caption">KπX-Labs in an airy π mosaic, 100% pure homogeneity.</p>
         </div>
       </div>
     </div>
@@ -442,7 +442,7 @@ export function mountLabo() {
 
   function selectMotif(raw, label) {
     motifSeg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.motif === raw));
-    meta.textContent = `M1 Flux Fluide · ${label} · 1-cell π`;
+    meta.textContent = `M1 Fluid Flow · ${label} · 1-cell π`;
     sandbox.morph(raw);
   }
 

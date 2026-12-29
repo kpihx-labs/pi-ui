@@ -336,14 +336,14 @@
   font-size: 12px;
   color: var(--k-text-primary);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
 }
 .logo-card-name span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 10px;
+  color: var(--k-text-muted);
   white-space: nowrap;
 }
 .logo-card-actions { display: flex; gap: 5px; flex-wrap: wrap; }
@@ -511,3 +511,57 @@
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 .toast.show { opacity: 1; transform: translateY(0); }
+
+/* Unified subtle framing for every interactive card across all five tabs */
+.k-card,
+.swatch,
+.logo-card,
+.icon-tile,
+.crown-card {
+  transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.k-card:hover,
+.k-card:focus-visible,
+.swatch:hover,
+.swatch:focus-visible,
+.logo-card:hover,
+.logo-card:focus-visible,
+.icon-tile:hover,
+.icon-tile:focus-visible,
+.crown-card:hover,
+.crown-card:focus-visible {
+  border-color: var(--k-accent);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.10);
+}
+[data-theme="light"] .k-card:hover,
+[data-theme="light"] .k-card:focus-visible,
+[data-theme="light"] .swatch:hover,
+[data-theme="light"] .swatch:focus-visible,
+[data-theme="light"] .logo-card:hover,
+[data-theme="light"] .logo-card:focus-visible,
+[data-theme="light"] .icon-tile:hover,
+[data-theme="light"] .icon-tile:focus-visible,
+[data-theme="light"] .crown-card:hover,
+[data-theme="light"] .crown-card:focus-visible {
+  box-shadow: 0 3px 14px rgba(15, 38, 56, 0.08);
+}
+.logo-card:focus-visible,
+.swatch:focus-visible {
+  outline: none;
+}
+.studio-btn:focus-visible,
+.studio-tab:focus-visible,
+.studio-seg button:focus-visible {
+  outline: 1px solid var(--k-accent);
+  outline-offset: 1px;
+}
+.studio-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--k-text-primary);
+}
+.studio-brand:hover span { color: var(--k-text-primary); }
+.studio-brand:focus-visible { outline: 1px solid var(--k-accent); outline-offset: 3px; border-radius: var(--k-radius-sm); }

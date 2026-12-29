@@ -1,0 +1,3 @@
+[submodule "android"]
+	path = android
+	url = ssh://git@altssh.gitlab.com:443/kpihx-labs/pi-ui-android.git
