@@ -89,50 +89,102 @@ async function loadSvgImage(kind, name) {
   return entry;
 }
 
+// Hand-crafted 7-row pixel-perfect airy 1-cell π bitmap font for "KπX-Labs" (zero aliasing, razor-sharp at any size)
+const WM_FONT_7 = {
+  "K": [
+    "#...#",
+    "#..#.",
+    "#.#..",
+    "##...",
+    "#.#..",
+    "#..#.",
+    "#...#"
+  ],
+  "π": [
+    ".....",
+    "#####",
+    ".#.#.",
+    ".#.#.",
+    ".#.#.",
+    ".#.#.",
+    "#...#"
+  ],
+  "X": [
+    "#...#",
+    "#...#",
+    ".#.#.",
+    "..#..",
+    ".#.#.",
+    "#...#",
+    "#...#"
+  ],
+  "-": [
+    "...",
+    "...",
+    "...",
+    "###",
+    "...",
+    "...",
+    "..."
+  ],
+  "L": [
+    "#...",
+    "#...",
+    "#...",
+    "#...",
+    "#...",
+    "#...",
+    "####"
+  ],
+  "a": [
+    "....",
+    "....",
+    ".##.",
+    "...#",
+    ".###",
+    "#..#",
+    ".###"
+  ],
+  "b": [
+    "#...",
+    "#...",
+    "###.",
+    "#..#",
+    "#..#",
+    "#..#",
+    "###."
+  ],
+  "s": [
+    "....",
+    "....",
+    ".###",
+    "#...",
+    ".##.",
+    "...#",
+    "###."
+  ]
+};
+
 // Airy 1-cell π watermark ("KπX-Labs") matching the Ubuntu desktop wallpaper
 function buildWatermarkGlyphs(text, W, H, isYouTube) {
   const scale = W / 1280;
-  const cell = isYouTube ? 8 : Math.max(4.5, Math.round(5.0 * scale * 2) / 2);
-  const rows = 6;
+  const cell = isYouTube ? 7.5 : Math.max(4.5, Math.round(4.8 * scale * 2) / 2);
+  const rows = 7;
   const glyphH = rows * cell;
+  const gapCols = 2;
 
-  // Render each character individually with clean airy 1-cell inter-letter spacing
   const chars = [...text];
-  const probe = document.createElement("canvas");
-  const pctx = probe.getContext("2d", { willReadFrequently: true });
   const charBitmaps = [];
   let totalCols = 0;
-  const gapCols = 1;
 
   for (const ch of chars) {
-    const cw = Math.max(6, Math.round(rows * (ch === "-" ? 0.55 : ch === "π" ? 0.95 : 0.88)));
-    probe.width = cw;
-    probe.height = rows;
-    pctx.clearRect(0, 0, cw, rows);
-    pctx.fillStyle = "#fff";
-    pctx.font = `500 ${Math.round(rows * 0.96)}px "JetBrains Mono", "Inter", sans-serif`;
-    pctx.textAlign = "center";
-    pctx.textBaseline = "middle";
-    pctx.fillText(ch, cw / 2, rows / 2 + 0.3);
-    const d = pctx.getImageData(0, 0, cw, rows).data;
-
-    let minC = cw, maxC = -1;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cw; c++) {
-        if (d[(r * cw + c) * 4 + 3] > 95) {
-          if (c < minC) minC = c;
-          if (c > maxC) maxC = c;
-        }
-      }
-    }
-    if (maxC < minC) { minC = 0; maxC = 1; }
-    const wCols = maxC - minC + 1;
+    const grid = WM_FONT_7[ch];
+    if (!grid) continue;
+    const wCols = grid[0].length;
     const pts = [];
     for (let r = 0; r < rows; r++) {
-      for (let c = minC; c <= maxC; c++) {
-        if (d[(r * cw + c) * 4 + 3] > 95) {
-          pts.push([c - minC, r]);
-        }
+      for (let c = 0; c < wCols; c++) {
+        if (grid[r][c] === "#") pts.push([c, r]);
       }
     }
     charBitmaps.push({ wCols, pts });
@@ -148,7 +200,7 @@ function buildWatermarkGlyphs(text, W, H, isYouTube) {
     bottomY = (H + 423) / 2 - 12;
   } else {
     rightX = W - Math.round(W * 0.024);
-    bottomY = H - Math.round(H * 0.042);
+    bottomY = H - Math.round(H * 0.045);
   }
   const startX = rightX - totalW;
   const startY = bottomY - glyphH;
