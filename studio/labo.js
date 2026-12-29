@@ -398,6 +398,10 @@ export function mountLabo() {
       <div class="studio-sec-head">
         <span class="studio-sec-title">Primitive Crown · comparaison A / B</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="studio-seg" id="crown-style">
+            <button type="button" data-style="A" class="active">Style A · Canon</button>
+            <button type="button" data-style="B">Style B · Option</button>
+          </div>
           <div class="studio-seg" id="crown-variant">
             <button type="button" data-variant="kpihx" class="active">KπX + KπX-Labs</button>
             <button type="button" data-variant="pi">π + KπX-Labs</button>
@@ -410,18 +414,18 @@ export function mountLabo() {
         </div>
       </div>
       <div class="crown-compare">
-        <div class="crown-card">
+        <div class="crown-card canonical" data-crown-card="A">
           <div class="crown-card-head">
             <span class="crown-card-title">Style A</span>
-            <span class="crown-card-tag">T3 Net · typographie</span>
+            <span class="crown-card-tag" data-crown-badge="A">Canon · T3 Net</span>
           </div>
           <canvas id="crown-a" class="crown-canvas" width="600" height="330"></canvas>
           <p class="crown-caption">KπX-Labs en typographie nette dans l'alcove au-dessus de la barre de π.</p>
         </div>
-        <div class="crown-card">
+        <div class="crown-card" data-crown-card="B">
           <div class="crown-card-head">
             <span class="crown-card-title">Style B</span>
-            <span class="crown-card-tag">1-cell micro-π · homogénéité</span>
+            <span class="crown-card-tag" data-crown-badge="B">Option · micro-π</span>
           </div>
           <canvas id="crown-b" class="crown-canvas" width="600" height="330"></canvas>
           <p class="crown-caption">KπX-Labs en mosaïque aérée de π, 100% pure homogénéité.</p>
@@ -455,12 +459,32 @@ export function mountLabo() {
 
   let crowns = [];
   let variant = "kpihx";
+  let canonicalStyle = "A";
   let crownThemeOverride = null;
   const canvasA = root.querySelector("#crown-a");
   const canvasB = root.querySelector("#crown-b");
 
+  function applyCanonicalStyle() {
+    root.querySelectorAll("#crown-style button").forEach((b) => b.classList.toggle("active", b.dataset.style === canonicalStyle));
+    root.querySelectorAll("[data-crown-card]").forEach((card) => {
+      card.classList.toggle("canonical", card.dataset.crownCard === canonicalStyle);
+    });
+    root.querySelector('[data-crown-badge="A"]').textContent = canonicalStyle === "A" ? "Canon · T3 Net" : "Option · T3 Net";
+    root.querySelector('[data-crown-badge="B"]').textContent = canonicalStyle === "B" ? "Canon · micro-π" : "Option · micro-π";
+    document.documentElement.dataset.crownStyle = canonicalStyle;
+  }
+
+  root.querySelector("#crown-style").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    canonicalStyle = b.dataset.style;
+    applyCanonicalStyle();
+    crowns.forEach((c) => c.revealCrown());
+  });
+
   async function setupCrowns() {
     crowns = [new CrownRender(canvasA, "A", variant), new CrownRender(canvasB, "B", variant)];
+    applyCanonicalStyle();
     await Promise.all(crowns.map((c) => c.play(variant)));
   }
 
