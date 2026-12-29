@@ -1,12 +1,12 @@
 # pi-ui
 
-π-UI Graphic Studio and sovereign UI kernel: locked D1 Obsidienne / L1 Brume tokens, responsive primitives, curated SVG icons, adaptive KπX-Labs logos and banners, cross-domain design tokens (Web, Slides, LaTeX, PDF), and the scale-invariant `π` canvas engine.
+π-ui Graphic Studio and sovereign UI kernel: locked D1 Obsidienne / L1 Brume tokens, responsive primitives, curated SVG icons, adaptive KπX-Labs logos and banners, cross-domain design tokens (Web, Slides, LaTeX, PDF), and the scale-invariant `π` canvas engine.
 
 Live studio: https://ui.kpihx-labs.com
 
 ## Architecture
 
-- `index.html` + `studio/`: Zero-build unified π-UI Graphic Studio (Tokens & Primitives, Logos & Favicons, Bannieres & Covers, Labo π & Crown Primitive, Icones & Wallpapers).
+- `index.html` + `studio/`: Zero-build unified π-ui Graphic Studio (Tokens & Primitives, Logos & Favicons, Bannieres & Covers, Labo π & Crown Primitive, Icones & Wallpapers).
 - `tokens/tokens.json`: Single source of truth for both themes (`dark` neutral monochrome gradient and `light` atmospheric blue-mist gradient), typography, radii (`4px`/`8px`), and breakpoints.
 - `tokens/tokens.css`, `tokens/tokens.tex`, `tokens/tokens_pptx.py`: Direct bridges for Web, LaTeX/Beamer, and Python slide/PDF generators.
 - `css/primitives.css`: Responsive layout primitives (header, mobile drawer, hero, litote cards with hover disclosure, scroll-snap carousel, horizontal/vertical timeline, metrics strip, minimal footer).

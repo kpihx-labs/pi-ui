@@ -20,7 +20,7 @@ FORBIDDEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 SCAN_EXTS = {".astro", ".html", ".css", ".ts", ".tsx", ".jsx", ".json"}
-IGNORE_DIRS = {"node_modules", "dist", ".git", "mockups", ".astro"}
+IGNORE_DIRS = {"node_modules", "dist", ".git", "mockups", ".astro", ".hf-deploy"}
 
 
 def scan(root: Path) -> list[str]:
