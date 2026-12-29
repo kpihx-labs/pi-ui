@@ -226,7 +226,7 @@ export function mountBanners() {
       <div>
         <div class="studio-kicker">03 / Publication</div>
         <h1 class="studio-title">Bannieres &amp; Covers</h1>
-        <p class="studio-sub">Texte a gauche, logo en mosaique π a droite, signature KπX-Labs en bas a droite.</p>
+        <p class="studio-sub">Texte a gauche, logo en mosaique π a droite, signature KπX en bas a droite.</p>
       </div>
       <span class="studio-head-note">4 formats · 6 presets</span>
     </div>
@@ -396,8 +396,8 @@ export function mountBanners() {
       }
     }
 
-    // Airy bottom-right KπX-Labs π watermark on EVERY banner
-    const wm = buildWatermarkGlyphs("KπX-Labs", W, H, isYouTube);
+    // Airy bottom-right KπX π watermark on EVERY banner
+    const wm = buildWatermarkGlyphs("KπX", W, H, isYouTube);
     const wmFont = Math.max(5, Math.round(wm.cell * 0.92));
     ctx.font = `500 ${wmFont}px "JetBrains Mono", monospace`;
     ctx.fillStyle = dark ? "rgba(220, 220, 226, 0.28)" : "rgba(42, 108, 146, 0.36)";
