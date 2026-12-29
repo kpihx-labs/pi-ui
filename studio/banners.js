@@ -21,11 +21,21 @@ const MOTIFS = [
 ];
 
 const PRESETS = {
-  "kpihx-labs": { format: "1584x396", motif: "shape:bulb", eyebrow: "kpihx-labs.com", title: "KπX-Labs", sub: "Réduire la friction entre l'idée et le réel.", file: "banner-kpihx-labs.png" },
+  "kpihx-labs": { format: "1584x396", motif: "shape:bulb", eyebrow: "kpihx-labs.com", title: "KπX-Labs", sub: "Reducing friction between ideas and reality.", file: "banner-kpihx-labs.png" },
   "kpihx": { format: "2560x1440", motif: "shape:kpihx-hood", eyebrow: "kpihx", title: "KπX", sub: "Ideas & System Architect...", file: "banner-kpihx.png" },
+  "fluid": { format: "2560x1440", motif: "shape:globe", eyebrow: "Fluid", title: "Fluid", sub: "For a fluid and sovereign infrastructure.", file: "banner-fluid.png" },
   "sciencurious": { format: "2560x1440", motif: "shape:globe", eyebrow: "ScienCurious", title: "ScienCurious", sub: "L'intuition d'abord, les équations ensuite.", file: "banner-sciencurious.png" },
   "techskills": { format: "1200x630", motif: "shape:bulb", eyebrow: "TechSkills", title: "TechSkills", sub: "Repousser les limites du possible.", file: "og-techskills.png" },
   "hypehorizon": { format: "820x312", motif: "shape:world", eyebrow: "HypeHorizon", title: "HypeHorizon", sub: "Regarder l'horizon, garder les pieds sur terre.", file: "banner-hypehorizon.png" }
+};
+
+const PRESET_LABELS = {
+  "kpihx-labs": "KπX-Labs",
+  "kpihx": "KπX",
+  "fluid": "Fluid",
+  "sciencurious": "ScienCurious",
+  "techskills": "TechSkills",
+  "hypehorizon": "HypeHorizon"
 };
 
 const svgCache = new Map();
@@ -59,14 +69,14 @@ export function mountBanners() {
         <h1 class="studio-title">Bannieres &amp; Covers</h1>
         <p class="studio-sub">Rendu vectoriel natif, fond orthogonal π, export PNG pleine resolution.</p>
       </div>
-      <span class="studio-head-note">4 formats · 5 presets</span>
+      <span class="studio-head-note">4 formats · 6 presets</span>
     </div>
 
     <div class="studio-sec">
       <div class="studio-sec-head">
         <span class="studio-sec-title">Presets</span>
         <div class="studio-seg" id="banner-presets">
-          ${Object.keys(PRESETS).map((k, i) => `<button type="button" data-preset="${k}" class="${i === 0 ? "active" : ""}">${k === "kpihx-labs" ? "KπX-Labs" : k === "kpihx" ? "KπX" : k === "sciencurious" ? "ScienCurious" : k === "techskills" ? "TechSkills" : "HypeHorizon"}</button>`).join("")}
+          ${Object.keys(PRESETS).map((k, i) => `<button type="button" data-preset="${k}" class="${i === 0 ? "active" : ""}">${PRESET_LABELS[k]}</button>`).join("")}
         </div>
       </div>
       <div class="banner-stage">
@@ -99,7 +109,7 @@ export function mountBanners() {
         </div>
         <div class="studio-field">
           <label for="b-sub">Slogan (Litote)</label>
-          <input id="b-sub" type="text" value="Réduire la friction entre l'idée et le réel." />
+          <input id="b-sub" type="text" value="Reducing friction between ideas and reality." />
         </div>
       </div>
     </div>
