@@ -1,15 +1,15 @@
 /**
- * k-ui - M1 Flux Fluide / V2 Coins Degrades: persistent π particle field engine
+ * k-ui - M1 Orthogonal Flux / V2 Coins Degrades: persistent π particle field engine
  * Fixed 13.5px π glyphs on a 15px grid with constant-area SVG/text rendering.
  * The same π glyphs travel along organic Bézier arcs between motifs (band spatial
  * pairing, soft mitosis / fusion, no fade-out / fade-in blinking).
  * Settled background π are 100% grid-aligned, immutable and uniformly opaque.
  *
  * Declarative HTML API (zero per-page JS needed):
- *   <canvas class="k-pi-canvas" data-pi-default="text:KπX-Labs" data-pi-cycle="text:KπX-Labs,shape:pi,shape:africa,shape:europe"></canvas>
+ *   <canvas class="k-pi-canvas" data-pi-default="shape:pi" data-pi-cycle="shape:pi,shape:africa,shape:globe,text:LABS"></canvas>
  *   <section data-pi-section="shape:africa">...</section>
- *   <a data-pi="auto"><h3>Fluid</h3></a>
- *   <div data-pi="shape:europe">X</div>
+ *   <a data-pi="auto"><h3>Project</h3></a>
+ *   <div data-pi="shape:world">X</div>
  *
  * Discreet background framing on hover / keyboard focus of:
  *   .k-card, .card, .k-btn, .btn-primary, .btn-ghost, [data-pi-frame]
@@ -187,7 +187,7 @@ export function initPiField(options: PiFieldOptions): () => void {
   let activeFrame: HTMLElement | null = null;
   let destroyed = false;
 
-  const defaultAttr = canvas.dataset.piDefault || "text:KπX-Labs";
+  const defaultAttr = canvas.dataset.piDefault || "shape:pi";
   const cycleAttr = canvas.dataset.piCycle || "";
   const cycleList = cycleAttr
     ? cycleAttr.split(",").map((s) => parseSpec(s)).filter((s) => s.value)

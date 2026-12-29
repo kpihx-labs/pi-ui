@@ -3,7 +3,7 @@
 
 Auto-discovers every SVG in ~/.config/k-ui-wallpaper/logos/ (or --logos-dir),
 reads personal preferences from ~/.config/k-ui-wallpaper/config.json (or
---config), and renders a seamless M1 Flux Fluide 60/30fps MP4 loop plus
+--config), and renders a seamless M1 Orthogonal Flux 60/30fps MP4 loop plus
 high-resolution PNG fallbacks via Playwright/Chromium + ffmpeg.
 
 The git repo contains ZERO personal data: all words, watermark and logo files

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">
-  <!-- Neural lightbulb silhouette (honoring Logo_Kpihx_Labs & Logo_TechSkills) -->
+  <!-- Neural lightbulb silhouette (generic design-system shape) -->
   <!-- Outer bulb contour (hollow ring via evenodd) -->
   <path fill-rule="evenodd" d="M 50 6 C 28 6 14 21 14 41 C 14 55 23 64 29 73 C 31.5 77 33 81 34 85 L 66 85 C 67 81 68.5 77 71 73 C 77 64 86 55 86 41 C 86 21 72 6 50 6 Z M 50 14 C 67 14 78 26 78 41 C 78 52 70 60 64 69 C 61 73.5 60 76 59 78 L 41 78 C 40 76 39 73.5 36 69 C 30 60 22 52 22 41 C 22 26 33 14 50 14 Z"/>
   <!-- Neural-graph filament & nodes inside bulb -->

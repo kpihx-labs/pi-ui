@@ -47,48 +47,8 @@ FONT_5X7: dict[str, list[str]] = {
     "Π": ["1111111", "1111111", "0100010", "0100010", "0100010", "0100010", "1100011"],
 }
 
-# Hand-crafted flagship marks (exact typographic craft for KπX & KπX-Labs)
+# Hand-crafted generic flagship mark
 FLAGSHIP_MARKS: dict[str, dict[str, str]] = {
-    "KPIHX": {
-        "S8": "\n".join([
-            "πππ    πππ               πππ    πππ",
-            "πππ  ππππ                πππ  ππππ",
-            "πππ πππ    ππππππππππππ   πππππππ",
-            "ππππππ       πππ  πππ      πππππ",
-            "πππππππ      πππ  πππ     ππππππ",
-            "πππ  πππ     πππ  πππ    ππππππππ",
-            "πππ   ππππ   πππ  πππ    πππ  ππππ",
-            "πππ    ππππ πππ    ππππ  πππ   πππ",
-        ]),
-        "S6": "\n".join([
-            "ππ   πππ           ππ   πππ",
-            "ππ  πππ  πππππππππ  ππ πππ",
-            "ππππππ     ππ  ππ    ππππ",
-            "πππ πππ    ππ  ππ   ππππππ",
-            "ππ   πππ   ππ  ππ  πππ  πππ",
-            "ππ    πππ ππ    ππ ππ    πππ",
-        ]),
-    },
-    "KPIHX-LABS": {
-        "S8": "\n".join([
-            "πππ    πππ               πππ    πππ         πππ               ππ",
-            "πππ  ππππ                πππ  ππππ          πππ               ππ",
-            "πππ πππ    ππππππππππππ   πππππππ           πππ       πππππ   ππππππ    ππππππ",
-            "ππππππ       πππ  πππ      πππππ    πππππ   πππ      ππ   ππ  ππ   ππ  ππ",
-            "πππππππ      πππ  πππ     ππππππ    πππππ   πππ       ππππππ  ππ   ππ   πππππ",
-            "πππ  πππ     πππ  πππ    ππππππππ           πππ      ππ   ππ  ππ   ππ       ππ",
-            "πππ   ππππ   πππ  πππ    πππ  ππππ          ππππππππ ππ   ππ  ππ   ππ  ππ   ππ",
-            "πππ    ππππ πππ    ππππ  πππ   πππ          ππππππππ  ππππππ  ππππππ    πππππ",
-        ]),
-        "S6": "\n".join([
-            "ππ   πππ           ππ   πππ       ππ            ππ",
-            "ππ  πππ  πππππππππ  ππ πππ        ππ      ππππ  πππππ   πππππ",
-            "ππππππ     ππ  ππ    ππππ   ππππ  ππ         ππ ππ  ππ ππ",
-            "πππ πππ    ππ  ππ   ππππππ        ππ     ππππππ ππ  ππ  ππππ",
-            "ππ   πππ   ππ  ππ  πππ  πππ       ππππππ ππ  ππ ππ  ππ     ππ",
-            "ππ    πππ ππ    ππ ππ    πππ      ππππππ  πππππ πππππ  πππππ",
-        ]),
-    },
     "PI": {
         "S7": "\n".join([
             "ππππππππππππππ",
@@ -118,13 +78,11 @@ def render_word(word: str, glyph: str = "π", scale_x: int = 2) -> str:
 
 def build_catalog() -> dict[str, Any]:
     """Build the canonical cross-language pi-catalog.json."""
-    words = [
-        "LABS", "EXPLORE", "HORIZON", "VISION", "AMBIENT", "FLUID",
-        "SCIENCURIOUS", "TECHSKILLS", "HYPEHORIZON",
-    ]
+    words = ["LABS", "EXPLORE", "HORIZON", "VISION", "AMBIENT"]
     catalog: dict[str, Any] = {
         "version": "1.0.0",
         "glyph": "π",
+        "shapes": sorted(p.stem for p in Path(__file__).with_name("shapes").glob("*.svg")),
         "marks": dict(FLAGSHIP_MARKS),
     }
     for w in words:
@@ -175,7 +133,7 @@ def main() -> None:
     sub.add_parser("build", help="Generate/refresh pi-catalog.json")
 
     p_show = sub.add_parser("show", help="Print a catalog mark or render any word in π")
-    p_show.add_argument("name", help="Mark name (KPIHX-LABS, KPIHX, EXPLORE...) or custom word")
+    p_show.add_argument("name", help="Mark name (PI, LABS, EXPLORE...) or custom word")
     p_show.add_argument("--size", default="S8", help="Size key (S6, S7, S8)")
 
     p_comp = sub.add_parser("compile", help="Compile a PNG/JPG image into a π grid JSON")

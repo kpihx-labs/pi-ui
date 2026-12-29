@@ -1,41 +1,39 @@
 #!/usr/bin/env python3
-"""Export all k-ui 2-token adaptive SVG logos (512x512 D1 + L1 PNGs) and high-res banners.
+"""Export k-ui 2-token adaptive SVG logos (512x512 D1 + L1 PNGs) and high-res banners.
 
-Run with:
-  uv run --no-project --with cairosvg --with playwright python3 scripts/export_assets.py
+Usage:
+  uv run --no-project --with cairosvg --with playwright python3 scripts/export_assets.py \
+    --brand-dir /path/to/brand --studio-url http://127.0.0.1:8089/banners/studio.html
+
+The brand directory is consumer-owned and holds `logos/*.svg`, `exports/logos/`,
+and `exports/banners/`. The engine itself ships no personal brand assets.
 """
 from __future__ import annotations
 
+import argparse
 import base64
-import json
 from pathlib import Path
 
 import cairosvg  # type: ignore
 
-KUI_ROOT = Path(__file__).resolve().parent.parent
-LOGOS_DIR = KUI_ROOT / "logos"
-OUT_LOGOS = KUI_ROOT / "exports" / "logos"
-OUT_BANNERS = KUI_ROOT / "exports" / "banners"
-
-LOGO_IDS = [
-    "labs", "kpihx", "fluid", "ai", "find",
-    "cloud", "homelab", "techskills", "hypehorizon", "sci",
-]
-
 PRESETS = [
-    ("og-labs", "og-kpihx-labs.png"),
-    ("og-kpihx", "og-kpihx.png"),
-    ("yt-techskills", "banner-techskills.png"),
-    ("yt-sciencurious", "banner-sciencurious.png"),
-    ("yt-hypehorizon", "banner-hypehorizon.png"),
-    ("li-kpihx", "banner-linkedin-kpihx.png"),
+    ("og-project", "og-project.png"),
+    ("og-lab", "og-lab.png"),
+    ("yt-lab", "banner-lab.png"),
+    ("yt-brand", "banner-brand.png"),
+    ("yt-studio", "banner-studio.png"),
+    ("li-brand", "banner-linkedin-brand.png"),
 ]
 
 
-def export_logos() -> None:
-    OUT_LOGOS.mkdir(parents=True, exist_ok=True)
-    for lid in LOGO_IDS:
-        svg_path = LOGOS_DIR / f"{lid}.svg"
+def export_logos(brand_dir: Path) -> None:
+    logos_dir = brand_dir / "logos"
+    out_logos = brand_dir / "exports" / "logos"
+    out_logos.mkdir(parents=True, exist_ok=True)
+    svg_paths = sorted(logos_dir.glob("*.svg"))
+    if not svg_paths:
+        raise SystemExit(f"No SVG logos found in {logos_dir}")
+    for svg_path in svg_paths:
         raw = svg_path.read_text(encoding="utf-8")
         for mode, ink, accent in [
             ("dark", "#ffffff", "#d4a15e"),
@@ -47,7 +45,7 @@ def export_logos() -> None:
                 .replace("var(--logo-accent, #38bdf8)", accent)
                 .replace("var(--logo-accent, #1d6f96)", accent)
             )
-            out_png = OUT_LOGOS / f"{lid}-{mode}.png"
+            out_png = out_logos / f"{svg_path.stem}-{mode}.png"
             cairosvg.svg2png(
                 bytestring=resolved.encode("utf-8"),
                 write_to=str(out_png),
@@ -57,14 +55,15 @@ def export_logos() -> None:
             print(f"OK logo: {out_png.name}")
 
 
-def export_banners() -> None:
-    OUT_BANNERS.mkdir(parents=True, exist_ok=True)
+def export_banners(brand_dir: Path, studio_url: str) -> None:
+    out_banners = brand_dir / "exports" / "banners"
+    out_banners.mkdir(parents=True, exist_ok=True)
     from playwright.sync_api import sync_playwright  # type: ignore
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path="/usr/bin/microsoft-edge", headless=True)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
-        page.goto("http://127.0.0.1:8089/banners/studio.html", wait_until="networkidle")
+        page.goto(studio_url, wait_until="networkidle")
         page.wait_for_timeout(800)
 
         for key, filename in PRESETS:
@@ -72,7 +71,7 @@ def export_banners() -> None:
             page.wait_for_timeout(500)
             data_url = page.evaluate('() => document.getElementById("banner-canvas").toDataURL("image/png")')
             b64 = data_url.split(",", 1)[1]
-            out_file = OUT_BANNERS / filename
+            out_file = out_banners / filename
             out_file.write_bytes(base64.b64decode(b64))
             print(f"OK banner: {out_file.name} ({out_file.stat().st_size // 1024} KB)")
 
@@ -80,8 +79,16 @@ def export_banners() -> None:
 
 
 def main() -> None:
-    export_logos()
-    export_banners()
+    parser = argparse.ArgumentParser(description="Export k-ui logos and banners from a brand directory")
+    parser.add_argument("--brand-dir", type=Path, required=True, help="Directory holding logos/ and exports/")
+    parser.add_argument(
+        "--studio-url",
+        default="http://127.0.0.1:8089/banners/studio.html",
+        help="URL of the agnostic k-ui banner studio",
+    )
+    args = parser.parse_args()
+    export_logos(args.brand_dir)
+    export_banners(args.brand_dir, args.studio_url)
 
 
 if __name__ == "__main__":

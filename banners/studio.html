@@ -139,12 +139,12 @@
 
     <div class="studio-bar">
       <div class="studio-seg" id="preset-bar">
-        <button type="button" class="active" data-preset="og-labs">OG · KπX-Labs</button>
-        <button type="button" data-preset="og-kpihx">OG · /kpihx</button>
-        <button type="button" data-preset="yt-techskills">YouTube · TechSkills</button>
-        <button type="button" data-preset="yt-sciencurious">YouTube · ScienCurious</button>
-        <button type="button" data-preset="yt-hypehorizon">YouTube · HypeHorizon</button>
-        <button type="button" data-preset="li-kpihx">LinkedIn · KπX</button>
+        <button type="button" class="active" data-preset="og-project">OG · Project</button>
+        <button type="button" data-preset="og-lab">OG · Lab</button>
+        <button type="button" data-preset="yt-lab">YouTube · Lab</button>
+        <button type="button" data-preset="yt-brand">YouTube · Brand</button>
+        <button type="button" data-preset="yt-studio">YouTube · Studio</button>
+        <button type="button" data-preset="li-brand">LinkedIn · Brand</button>
       </div>
     </div>
 
@@ -179,91 +179,91 @@
         <label for="f-motif">Motif π en fond</label>
         <select id="f-motif">
           <option value="shape:bulb">Ampoule neurale (bulb.svg)</option>
-          <option value="shape:kpihx-hood">Silhouette capuche (kpihx-hood.svg)</option>
           <option value="shape:africa">Afrique (africa.svg)</option>
-          <option value="shape:europe">Europe (europe.svg)</option>
+          <option value="shape:globe">Globe (globe.svg)</option>
+          <option value="shape:world">Monde (world.svg)</option>
           <option value="shape:pi">Symbole π (pi.svg)</option>
-          <option value="text:KπX-Labs">Texte : KπX-Labs</option>
-          <option value="text:KπX">Texte : KπX</option>
-          <option value="text:TechSkills">Texte : TechSkills</option>
-          <option value="text:ScienCurious">Texte : ScienCurious</option>
-          <option value="text:HypeHorizon">Texte : HypeHorizon</option>
-          <option value="text:Fluid">Texte : Fluid</option>
+          <option value="text:LABS">Texte : LABS</option>
+          <option value="text:PROJECT">Texte : Project</option>
+          <option value="text:LAB">Texte : Lab</option>
+          <option value="text:BRAND">Texte : Brand</option>
+          <option value="text:EXPLORE">Texte : Explore</option>
+          <option value="text:HORIZON">Texte : Horizon</option>
         </select>
       </div>
 
       <div class="field">
         <label for="f-eyebrow">Domaine / Marque</label>
-        <input id="f-eyebrow" type="text" value="kpihx-labs.com" />
+        <input id="f-eyebrow" type="text" value="example.org" />
       </div>
 
       <div class="field">
         <label for="f-title">Titre principal</label>
-        <input id="f-title" type="text" value="KπX-Labs" />
+        <input id="f-title" type="text" value="Project" />
       </div>
 
       <div class="field">
         <label for="f-sub">Ligne Litote (max 1 ligne)</label>
-        <input id="f-sub" type="text" value="Des systèmes souverains à l'intelligence ambiante." />
+        <input id="f-sub" type="text" value="Une ligne claire, un seul propos." />
       </div>
     </div>
   </div>
 
   <script>
     const PRESETS = {
-      "og-labs": {
+      "og-project": {
         format: "1280x640",
         theme: "dark",
         motif: "shape:bulb",
-        eyebrow: "kpihx-labs.com",
-        title: "KπX-Labs",
-        sub: "Des systèmes souverains à l'intelligence ambiante.",
-        filename: "og-kpihx-labs.png"
+        eyebrow: "example.org",
+        title: "Project",
+        sub: "Une ligne claire, un seul propos.",
+        filename: "og-project.png"
       },
-      "og-kpihx": {
+      "og-lab": {
         format: "1280x640",
         theme: "light",
-        motif: "shape:kpihx-hood",
-        eyebrow: "kpihx-labs.com/kpihx",
-        title: "Ivann Harold Kamdem",
-        sub: "System & Ideas Architect - École Polytechnique (X24).",
-        filename: "og-kpihx.png"
+        motif: "shape:pi",
+        eyebrow: "example.org/lab",
+        title: "Lab",
+        sub: "Espace d'exploration et de prototypage.",
+        filename: "og-lab.png"
       },
-      "yt-techskills": {
+      "yt-lab": {
         format: "2560x1440",
         theme: "dark",
-        motif: "text:TechSkills",
-        eyebrow: "KπX-Labs · TechSkills",
-        title: "TechSkills",
-        sub: "Systèmes, réseaux et outils locaux sans boîte noire.",
-        filename: "banner-techskills.png"
+        motif: "text:LAB",
+        eyebrow: "Example · Lab",
+        title: "Lab",
+        sub: "Systèmes, outils et idées en pleine lumière.",
+        filename: "banner-lab.png"
       },
-      "yt-sciencurious": {
+      "yt-brand": {
         format: "2560x1440",
         theme: "light",
-        motif: "text:ScienCurious",
-        eyebrow: "KπX-Labs · ScienCurious",
-        title: "ScienCurious",
-        sub: "Intuition physique et mathématiques en format court.",
-        filename: "banner-sciencurious.png"
+        motif: "text:BRAND",
+        eyebrow: "Example · Brand",
+        title: "Brand",
+        sub: "Une identité sobre et lisible.",
+        filename: "banner-brand.png"
       },
-      "yt-hypehorizon": {
+      "yt-studio": {
         format: "2560x1440",
         theme: "light",
-        motif: "text:HypeHorizon",
-        eyebrow: "KπX-Labs · HypeHorizon",
-        title: "HypeHorizon",
-        sub: "Actu, culture et décryptage libre de notre époque.",
-        filename: "banner-hypehorizon.png"
+        motif: "shape:globe",
+        eyebrow: "Example · Studio",
+        title: "Studio",
+        sub: "Formes simples, idées durables.",
+        filename: "banner-studio.png"
       },
-      "li-kpihx": {
+      "li-brand": {
         format: "1584x396",
         theme: "light",
         motif: "shape:africa",
-        eyebrow: "kpihx-labs.com/kpihx",
-        title: "KπX",
-        sub: "System & Ideas Architect - École Polytechnique (X24).",
-        filename: "banner-linkedin-kpihx.png"
+        eyebrow: "example.org/brand",
+        title: "Brand",
+        sub: "Une ligne claire, un seul propos.",
+        filename: "banner-linkedin-brand.png"
       }
     };
 
@@ -282,7 +282,7 @@
     const btnSafe = document.getElementById("toggle-safe");
 
     let showSafeZone = false;
-    let currentFilename = "og-kpihx-labs.png";
+    let currentFilename = "og-project.png";
     const svgCache = new Map();
 
     function hash2d(x, y) {
@@ -328,7 +328,7 @@
         ctx.fillStyle = r2;
         ctx.fillRect(0, 0, W, H);
       } else {
-        // L1 Brume (Banniere_Pro.png atmospheric glacier-blue gradient)
+        // L1 Brume (atmospheric glacier-blue gradient)
         const lin = ctx.createLinearGradient(0, 0, W, H * 0.75);
         lin.addColorStop(0, "#f4f9fc");
         lin.addColorStop(0.40, "#e2eff7");
@@ -540,7 +540,7 @@
       a.click();
     });
 
-    document.fonts.ready.then(() => applyPreset("og-labs"));
+    document.fonts.ready.then(() => applyPreset("og-project"));
   </script>
 </body>
 </html>
