@@ -1,0 +1,3 @@
+*.data.js
+preview-*.png
+__pycache__/

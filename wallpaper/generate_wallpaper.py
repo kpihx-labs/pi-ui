@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+"""Sovereign agnostic pi-mosaic video wallpaper generator (V2).
+
+Auto-discovers every SVG in ~/.config/k-ui-wallpaper/logos/ (or --logos-dir),
+reads personal preferences from ~/.config/k-ui-wallpaper/config.json (or
+--config), and renders a seamless M1 Flux Fluide 60/30fps MP4 loop plus
+high-resolution PNG fallbacks via Playwright/Chromium + ffmpeg.
+
+The git repo contains ZERO personal data: all words, watermark and logo files
+live in the user config directory.
+
+Usage:
+  uv run --no-project --with playwright python3 wallpaper/generate_wallpaper.py
+  uv run --no-project --with playwright python3 wallpaper/generate_wallpaper.py --control-sheet
+  uv run --no-project --with playwright python3 wallpaper/generate_wallpaper.py --logos-dir /path/to/svgs --watermark ""
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+WALLPAPER_DIR = Path(__file__).resolve().parent
+DEFAULT_CONFIG_DIR = Path.home() / ".config" / "k-ui-wallpaper"
+DEFAULT_OUT_DIR = Path.home() / ".local" / "share" / "backgrounds" / "k-ui-pi"
+RENDER_HTML = WALLPAPER_DIR / "render.html"
+
+COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
+STYLE_RE = re.compile(r"<style\b[^>]*>[\s\S]*?</style>", re.IGNORECASE)
+XML_DECL_RE = re.compile(r"<\?xml[\s\S]*?\?>", re.IGNORECASE)
+CSS_VAR_RE = re.compile(r"var\(\s*--[a-z0-9-]+\s*(?:,\s*[^)]*)?\)", re.IGNORECASE)
+TAG_RE = re.compile(r"<([a-zA-Z][\w:-]*)\b([^>]*?)\s*(/?)>", re.IGNORECASE)
+FILL_RE = re.compile(r'\bfill\s*=\s*["\']([^"\']*)["\']', re.IGNORECASE)
+STROKE_RE = re.compile(r'\bstroke\s*=\s*["\']([^"\']*)["\']', re.IGNORECASE)
+STROKE_W_RE = re.compile(r'(\bstroke-width\s*=\s*["\'])([^"\']*)(["\'])', re.IGNORECASE)
+OPACITY_RE = re.compile(r'\b(?:opacity|fill-opacity|stroke-opacity)\s*=\s*["\'][^"\']*["\']', re.IGNORECASE)
+SHAPE_TAGS = {"path", "circle", "rect", "polygon", "polyline", "ellipse", "line"}
+
+
+def sanitize_svg(raw: str, min_stroke: float = 6.0, stroke_ref: float = 100.0) -> str:
+    """Normalize ANY SVG to full-white ink with auto-thickened strokes (>= 6px at reference width)."""
+    svg = COMMENT_RE.sub("", raw)
+    svg = STYLE_RE.sub("", svg)
+    svg = XML_DECL_RE.sub("", svg)
+    svg = CSS_VAR_RE.sub("#ffffff", svg)
+    svg = OPACITY_RE.sub('opacity="1"', svg)
+    svg = FILL_RE.sub(lambda m: 'fill="#ffffff"' if m.group(1).strip().lower() != "none" else 'fill="none"', svg)
+    svg = STROKE_RE.sub(lambda m: 'stroke="#ffffff"' if m.group(1).strip().lower() != "none" else 'stroke="none"', svg)
+
+    vb = re.search(r'viewBox\s*=\s*["\'][^"\']*?[\s,]([\d.]+)[\s,]([\d.]+)["\']', svg, re.IGNORECASE)
+    vb_w = float(vb.group(2)) if vb else 64.0
+    min_sw = min_stroke * (vb_w / stroke_ref) if stroke_ref > 0 else min_stroke
+
+    def bump_sw(m: re.Match[str]) -> str:
+        val = float(re.sub(r"[^0-9.]", "", m.group(2)) or 0)
+        return f'{m.group(1)}{max(val, min_sw):g}{m.group(3)}'
+
+    svg = STROKE_W_RE.sub(bump_sw, svg)
+
+    root_open = re.search(r"<svg\b[^>]*>", svg, re.IGNORECASE)
+    root_has_fill = bool(root_open and FILL_RE.search(root_open.group(0)))
+
+    def fix_tag(m: re.Match[str]) -> str:
+        tag, attrs, self_close = m.group(1).lower(), m.group(2), m.group(3)
+        fm = FILL_RE.search(attrs)
+        sm = STROKE_RE.search(attrs)
+        has_stroke = bool(sm and sm.group(1).strip().lower() != "none")
+        if has_stroke and not STROKE_W_RE.search(attrs):
+            attrs += f' stroke-width="{min_sw:g}"'
+        if tag in SHAPE_TAGS and not root_has_fill and not fm and not sm:
+            attrs += ' fill="#ffffff"'
+        if tag in SHAPE_TAGS and fm and fm.group(1).strip().lower() not in ("none", "#ffffff", "#fff"):
+            attrs = FILL_RE.sub('fill="#ffffff"', attrs)
+        return f"<{m.group(1)}{attrs}{self_close}>"
+
+    svg = TAG_RE.sub(fix_tag, svg)
+    svg = svg.replace("\u2014", "-").strip()
+    if "xmlns=" not in svg[:260]:
+        svg = svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1)
+    return svg
+
+
+def discover_svgs(logos_dir: Path) -> list[Path]:
+    if not logos_dir.is_dir():
+        raise SystemExit(f"SVG drop-in directory not found: {logos_dir}")
+    files = sorted(
+        (p for p in logos_dir.iterdir() if p.is_file() and p.suffix.lower() == ".svg"),
+        key=lambda p: p.name.lower(),
+    )
+    if not files:
+        raise SystemExit(f"No SVG files discovered in: {logos_dir}")
+    return files
+
+
+def load_config(config_path: Path) -> dict:
+    if not config_path.is_file():
+        print(f"No config file at {config_path} (using generic defaults)", flush=True)
+        return {}
+    return json.loads(config_path.read_text(encoding="utf-8"))
+
+
+def build_motifs(svgs: list[Path], config: dict, min_stroke: float, stroke_ref: float, watermark_override: str | None) -> tuple[list[dict], str, float, float, Path]:
+    words = [str(w) for w in config.get("words", []) if str(w).strip()]
+    watermark = watermark_override if watermark_override is not None else str(config.get("watermark", ""))
+    hold_s = float(config.get("hold_s", 5.0))
+    morph_s = float(config.get("morph_s", 1.5))
+    config_dir = config.get("_config_dir")
+    data_path = Path(config_dir) / "motifs.data.js" if config_dir else WALLPAPER_DIR / "motifs.data.js"
+
+    motifs: list[dict] = []
+    si = wi = 0
+    while si < len(svgs) or wi < len(words):
+        for _ in range(2):
+            if si < len(svgs):
+                motifs.append({
+                    "type": "svg",
+                    "id": f"svg-{si:02d}",
+                    "svg": sanitize_svg(svgs[si].read_text(encoding="utf-8"), min_stroke, stroke_ref),
+                })
+                si += 1
+        if wi < len(words):
+            motifs.append({"type": "text", "id": f"word-{wi:02d}", "text": words[wi]})
+            wi += 1
+
+    data = {
+        "motifs": motifs,
+        "watermark": watermark,
+        "hold_s": hold_s,
+        "morph_s": morph_s,
+        "count": len(motifs),
+    }
+    data_path.parent.mkdir(parents=True, exist_ok=True)
+    data_path.write_text(
+        "window.__PI_DATA__ = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n",
+        encoding="utf-8",
+    )
+    return motifs, watermark, hold_s, morph_s, data_path
+
+
+def frame_bytes(page, t: float, fmt: str, quality: float) -> bytes:
+    b64 = page.evaluate(
+        """([t, fmt, q]) => {
+            window.__PI_WALLPAPER__.renderAt(t);
+            const c = document.getElementById('stage');
+            const url = fmt === 'png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', q);
+            return url.split(',')[1];
+        }""",
+        [t, fmt, quality],
+    )
+    return base64.b64decode(b64)
+
+
+def open_page(playwright, data_path: Path, theme: str, width: int, height: int, dpr: int):
+    browser = playwright.chromium.launch(headless=True)
+    page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
+    page.add_init_script(path=str(data_path))
+    url = RENDER_HTML.as_uri() + f"?theme={theme}&capture=1&w={width}&h={height}&dpr={dpr}"
+    page.goto(url, wait_until="load")
+    info = page.evaluate("() => window.__PI_WALLPAPER__.ready")
+    if not info or info["count"] == 0 or info["slots"] == 0:
+        browser.close()
+        raise RuntimeError(f"Engine failed to build pi mosaic: {info}")
+    return browser, page, info
+
+
+def render_video(playwright, data_path: Path, theme: str, width: int, height: int, out_path: Path,
+                 fps: int, seconds: float, crf: int, preset: str, fmt: str, quality: float) -> None:
+    frames = max(2, round(fps * seconds))
+    browser, page, info = open_page(playwright, data_path, theme, width, height, 1)
+    print(f"  engine: {info['count']} motifs, {info['slots']} pi slots, cycle {info['cycleSeconds']}s, watermark glyphs {info['watermark']}", flush=True)
+
+    cmd = [
+        "ffmpeg", "-y", "-loglevel", "error",
+        "-f", "image2pipe", "-vcodec", "mjpeg" if fmt == "jpeg" else "png",
+        "-framerate", str(fps), "-i", "-",
+        "-frames:v", str(frames),
+        "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+        "-pix_fmt", "yuv420p", "-profile:v", "high", "-level:v", "4.2",
+        "-g", str(fps), "-keyint_min", str(fps), "-sc_threshold", "0",
+        "-movflags", "+faststart", "-an", "-r", str(fps),
+        str(out_path),
+    ]
+    start = time.monotonic()
+    with tempfile.TemporaryFile() as errfile:
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=errfile)
+        assert proc.stdin is not None
+        try:
+            for i in range(frames):
+                try:
+                    proc.stdin.write(frame_bytes(page, i / frames, fmt, quality))
+                except BrokenPipeError as exc:
+                    errfile.seek(0)
+                    raise RuntimeError(f"ffmpeg closed stdin: {errfile.read().decode(errors='replace')}") from exc
+                if (i + 1) % (fps * 10) == 0 or i == frames - 1:
+                    elapsed = time.monotonic() - start
+                    print(f"    frame {i + 1}/{frames} ({elapsed:.1f}s, {(i + 1) / elapsed:.1f} fps)", flush=True)
+        finally:
+            proc.stdin.close()
+        rc = proc.wait()
+        if rc != 0:
+            errfile.seek(0)
+            raise RuntimeError(f"ffmpeg failed ({rc}): {errfile.read().decode(errors='replace')}")
+    browser.close()
+    print(f"  OK {out_path.name} ({out_path.stat().st_size // 1024} KB, {frames} frames)", flush=True)
+
+
+def render_png(playwright, data_path: Path, theme: str, width: int, height: int, dpr: int, t: float, out_path: Path) -> None:
+    browser, page, _ = open_page(playwright, data_path, theme, width, height, dpr)
+    data = frame_bytes(page, t, "png", 1.0)
+    browser.close()
+    out_path.write_bytes(data)
+    print(f"  OK {out_path.name} ({width * dpr}x{height * dpr}, {out_path.stat().st_size // 1024} KB)", flush=True)
+
+
+def render_control_sheet(playwright, data_path: Path, motifs: list[dict], hold_s: float, morph_s: float, out_path: Path) -> None:
+    from PIL import Image, ImageDraw
+    import io
+
+    step_s = hold_s + morph_s
+    hold_frac = hold_s / step_s
+    N = len(motifs)
+    cols, cw, ch = 4, 520, 340
+    rows = (N + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * cw, rows * ch), (8, 8, 10))
+    draw = ImageDraw.Draw(sheet)
+    browser, page, _ = open_page(playwright, data_path, "dark", 960, 600, 1)
+    for i, motif in enumerate(motifs):
+        t = (i + hold_frac * 0.5) / N
+        raw = frame_bytes(page, t, "png", 1.0)
+        tile = Image.open(io.BytesIO(raw)).convert("RGB").resize((cw, 320), Image.Resampling.LANCZOS)
+        x, y = (i % cols) * cw, (i // cols) * ch
+        sheet.paste(tile, (x, y))
+        draw.text((x + 12, y + 324), f"{i:02d} {motif['type']}", fill=(210, 210, 215))
+    browser.close()
+    sheet.save(out_path, "PNG")
+    print(f"  OK control sheet: {out_path.name} ({N} motifs)", flush=True)
+
+
+def probe(path: Path, expect_w: int, expect_h: int, fps: int) -> None:
+    out = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=codec_name,width,height,pix_fmt,r_frame_rate,nb_frames,duration",
+        "-of", "json", str(path),
+    ], text=True)
+    stream = json.loads(out)["streams"][0]
+    assert stream["codec_name"] == "h264", stream
+    assert stream["width"] == expect_w and stream["height"] == expect_h, stream
+    assert stream["pix_fmt"] == "yuv420p", stream
+    assert stream["r_frame_rate"] == f"{fps}/1", stream
+    print(f"  probe: {stream['width']}x{stream['height']} {stream['codec_name']}/{stream['pix_fmt']} "
+          f"{stream['r_frame_rate']} frames={stream.get('nb_frames')} duration={stream.get('duration')}", flush=True)
+
+
+def parse_resolution(value: str) -> tuple[int, int]:
+    m = re.fullmatch(r"(\d{3,5})x(\d{3,5})", value.strip().lower())
+    if not m:
+        raise argparse.ArgumentTypeError(f"Expected WIDTHxHEIGHT, got: {value}")
+    return int(m.group(1)), int(m.group(2))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config-dir", type=Path, default=DEFAULT_CONFIG_DIR)
+    ap.add_argument("--config", type=Path, help="Override config.json path")
+    ap.add_argument("--logos-dir", type=Path, help="Override SVG drop-in directory")
+    ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--crf", type=int, default=16)
+    ap.add_argument("--preset", default="medium", choices=["ultrafast", "fast", "medium", "slow"])
+    ap.add_argument("--frame-format", default="jpeg", choices=["jpeg", "png"], help="Intermediate frame codec (jpeg q0.98 is ~3x faster)")
+    ap.add_argument("--jpeg-quality", type=float, default=0.98)
+    ap.add_argument("--min-stroke", type=float, default=6.0, help="Auto-thicken SVG strokes to at least this pixel width")
+    ap.add_argument("--stroke-ref", type=float, default=100.0, help="Reference viewBox width for min-stroke (6px at 100px)")
+    ap.add_argument("--png-dpr", type=int, default=2, help="Supersampling for 4K PNG fallbacks")
+    ap.add_argument("--resolutions", nargs="+", type=parse_resolution, default=[(1920, 1200), (1920, 1080)])
+    ap.add_argument("--themes", nargs="+", default=["dark", "light"], choices=["dark", "light"])
+    ap.add_argument("--watermark", help="Override watermark text")
+    ap.add_argument("--skip-video", action="store_true")
+    ap.add_argument("--preview", choices=["dark", "light"], help="Render one still PNG into wallpaper/ for inspection")
+    ap.add_argument("--control-sheet", action="store_true", help="Render a contact sheet of every motif")
+    args = ap.parse_args()
+
+    config_path = args.config or (args.config_dir / "config.json")
+    logos_dir = args.logos_dir or (args.config_dir / "logos")
+    config = load_config(config_path)
+    config["_config_dir"] = str(config_path.parent)
+    svgs = discover_svgs(logos_dir)
+    print(f"Discovered {len(svgs)} SVG files in {logos_dir}", flush=True)
+    motifs, watermark, hold_s, morph_s, data_path = build_motifs(svgs, config, args.min_stroke, args.stroke_ref, args.watermark)
+    cycle_s = len(motifs) * (hold_s + morph_s)
+    print(f"Compiled {len(motifs)} motifs ({len(svgs)} SVG + {len(motifs) - len(svgs)} words), "
+          f"hold={hold_s}s morph={morph_s}s cycle={cycle_s}s, watermark={'set' if watermark else 'empty'}", flush=True)
+    print(f"User data (outside git): {data_path}", flush=True)
+
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        if args.control_sheet:
+            control = args.out_dir / "control-sheet.png"
+            args.out_dir.mkdir(parents=True, exist_ok=True)
+            render_control_sheet(playwright, data_path, motifs, hold_s, morph_s, control)
+            return
+        if args.preview:
+            out = WALLPAPER_DIR / f"preview-{args.preview}.png"
+            render_png(playwright, data_path, args.preview, 1920, 1200, 1, 0.0, out)
+            return
+
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        primary_w, primary_h = args.resolutions[0]
+
+        for theme in args.themes:
+            for width, height in args.resolutions:
+                suffix = "" if (width, height) == (primary_w, primary_h) else f"-{width}x{height}"
+                out = args.out_dir / f"kui-logos-{theme}{suffix}.mp4"
+                if not args.skip_video:
+                    print(f"Rendering {theme} video {width}x{height} @ {args.fps}fps ({cycle_s}s)...", flush=True)
+                    render_video(playwright, data_path, theme, width, height, out, args.fps, cycle_s,
+                                 args.crf, args.preset, args.frame_format, args.jpeg_quality)
+                    probe(out, width, height, args.fps)
+            png = args.out_dir / f"kui-logos-{theme}.png"
+            print(f"Rendering {theme} 4K lockscreen fallback PNG...", flush=True)
+            render_png(playwright, data_path, theme, primary_w, primary_h, args.png_dpr, 0.0, png)
+            if (primary_w, primary_h) != (1920, 1080):
+                png169 = args.out_dir / f"kui-logos-{theme}-3840x2160.png"
+                render_png(playwright, data_path, theme, 1920, 1080, args.png_dpr, 0.0, png169)
+
+    print("Done.", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(130)

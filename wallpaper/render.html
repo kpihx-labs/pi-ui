@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flux Fluide - Pi Mosaic Wallpaper</title>
+  <style>
+    :root { --cell: 15px; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #040405; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <script>
+  (() => {
+    "use strict";
+
+    // -----------------------------------------------------------------------
+    // M1 Flux Fluide V2 - deterministic, loop-perfect pi mosaic wallpaper.
+    // Agnostic: consumes ONLY injected motif data (window.__PI_DATA__).
+    // 15px orthogonal grid, uniform 100% glyph opacity, zero shimmer.
+    // Single centered emblem (SVG or word), static pi watermark bottom-right.
+    // -----------------------------------------------------------------------
+
+    const CELL = 15;
+    const FONT_PX = 13.5;
+    const COVERAGE_W = 0.72;
+    const COVERAGE_H = 0.80;
+    const MASK_THRESHOLD = 0.12;
+    const MASK_SUPERSAMPLE = 2;
+    const CURVE_CAP = 72;
+    const CYCLE_MS = 136500;
+    const HOLD_S = 5.0;
+    const MORPH_S = 1.5;
+
+    const THEMES = {
+      dark: {
+        root: "#040405",
+        piRgb: [224, 224, 228],
+        baseAlpha: 0.76,
+        linear: {
+          angle: 128,
+          stops: [
+            [0.00, "#030304"],
+            [0.42, "#060607"],
+            [0.75, "#0a0a0c"],
+            [1.00, "#0e0e11"]
+          ]
+        },
+        radials: [
+          { x: 0.14, y: 0.12, rx: 0.75, ry: 0.62, stops: [
+            [0.00, "rgba(255, 255, 255, 0.038)"],
+            [0.46, "rgba(255, 255, 255, 0.012)"],
+            [0.72, "rgba(255, 255, 255, 0)"]
+          ] },
+          { x: 0.88, y: 0.22, rx: 0.72, ry: 0.68, stops: [
+            [0.00, "rgba(220, 220, 224, 0.048)"],
+            [0.50, "rgba(180, 180, 186, 0.016)"],
+            [0.76, "rgba(180, 180, 186, 0)"]
+          ] },
+          { x: 0.72, y: 0.94, rx: 0.60, ry: 0.50, stops: [
+            [0.00, "rgba(212, 161, 94, 0.030)"],
+            [0.64, "rgba(212, 161, 94, 0)"]
+          ] }
+        ]
+      },
+      light: {
+        root: "#d7e7f2",
+        piRgb: [66, 138, 176],
+        baseAlpha: 0.88,
+        linear: {
+          angle: 125,
+          stops: [
+            [0.00, "#f4f9fc"],
+            [0.40, "#e2eff7"],
+            [0.74, "#cde1ee"],
+            [1.00, "#bcd6e7"]
+          ]
+        },
+        radials: [
+          { x: 0.10, y: 0.12, rx: 0.72, ry: 0.62, stops: [
+            [0.00, "rgba(250, 253, 255, 0.94)"],
+            [0.48, "rgba(238, 246, 252, 0.50)"],
+            [0.74, "rgba(238, 246, 252, 0)"]
+          ] },
+          { x: 0.92, y: 0.20, rx: 0.75, ry: 0.70, stops: [
+            [0.00, "rgba(132, 186, 218, 0.44)"],
+            [0.54, "rgba(158, 202, 228, 0.18)"],
+            [0.78, "rgba(158, 202, 228, 0)"]
+          ] },
+          { x: 0.74, y: 0.92, rx: 0.65, ry: 0.55, stops: [
+            [0.00, "rgba(164, 206, 228, 0.30)"],
+            [0.66, "rgba(164, 206, 228, 0)"]
+          ] }
+        ]
+      }
+    };
+
+    const params = new URLSearchParams(location.search);
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const maskCanvas = document.createElement("canvas");
+    const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+
+    let W = 0;
+    let H = 0;
+    let COLS = 0;
+    let ROWS = 0;
+    let theme = THEMES[params.get("theme") === "light" ? "light" : "dark"];
+    let dpr = Math.max(1, Math.min(3, Number(params.get("dpr")) || (window.devicePixelRatio || 1)));
+    let holdS = Number(params.get("hold")) || HOLD_S;
+    let morphS = Number(params.get("morph")) || MORPH_S;
+    let glyphSprites = new Map();
+    let wmGlyph = null;
+    let bgCache = null;
+    let targets = [];
+    let watermarkPts = [];
+    let slotCount = 0;
+    let motifs = [];
+    let watermarkText = "";
+    let capture = params.get("capture") === "1";
+    let rafId = 0;
+    let playStart = 0;
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function spatialSort(pts) {
+      const bandH = CELL * 3;
+      return pts.slice().sort((a, b) => {
+        const ba = Math.floor(a.y / bandH);
+        const bb = Math.floor(b.y / bandH);
+        return ba !== bb ? ba - bb : a.x - b.x;
+      });
+    }
+
+    function makeGlyphSprite(rgb, fontPx, size) {
+      const key = `${rgb.join(",")}:${fontPx}:${size}:${dpr}`;
+      if (glyphSprites.has(key)) return glyphSprites.get(key);
+      const c = document.createElement("canvas");
+      c.width = Math.ceil(size * dpr);
+      c.height = Math.ceil(size * dpr);
+      const g = c.getContext("2d");
+      g.scale(dpr, dpr);
+      g.font = `500 ${fontPx}px "DejaVu Sans Mono", "JetBrains Mono", ui-monospace, monospace`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+      g.fillText("\u03c0", size / 2, size / 2 + fontPx * 0.03);
+      glyphSprites.set(key, c);
+      return c;
+    }
+
+    // Faithful canvas translation of the locked D1 / L1 CSS background tokens.
+    function paintBackground(g) {
+      g.fillStyle = theme.root;
+      g.fillRect(0, 0, W, H);
+
+      const lin = theme.linear;
+      const rad = lin.angle * Math.PI / 180;
+      const dx = Math.sin(rad);
+      const dy = -Math.cos(rad);
+      const len = Math.abs(W * dx) + Math.abs(H * dy);
+      const cx = W / 2;
+      const cy = H / 2;
+      const grad = g.createLinearGradient(
+        cx - dx * len / 2, cy - dy * len / 2,
+        cx + dx * len / 2, cy + dy * len / 2
+      );
+      for (const [pos, color] of lin.stops) grad.addColorStop(pos, color);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, W, H);
+
+      for (const r of theme.radials) {
+        const rx = r.rx * W;
+        const ry = r.ry * H;
+        const px = r.x * W;
+        const py = r.y * H;
+        g.save();
+        g.translate(px, py);
+        g.scale(rx, ry);
+        const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        for (const [pos, color] of r.stops) rg.addColorStop(pos, color);
+        g.fillStyle = rg;
+        g.fillRect(-px / rx - 0.05, -py / ry - 0.05, W / rx + 0.1, H / ry + 0.1);
+        g.restore();
+      }
+    }
+
+    function drawBackground() {
+      if (!bgCache) {
+        bgCache = document.createElement("canvas");
+        bgCache.width = canvas.width;
+        bgCache.height = canvas.height;
+        const g = bgCache.getContext("2d", { alpha: false });
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        paintBackground(g);
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(bgCache, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function getBox() {
+      const side = Math.max(18, Math.min(Math.floor(COLS * COVERAGE_W), Math.floor(ROWS * COVERAGE_H)));
+      return { w: side, h: side, x: Math.floor((COLS - side) / 2), y: Math.floor((ROWS - side) / 2) };
+    }
+
+    function loadSvgImage(svg) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      });
+    }
+
+    // Uniform opacity (w = 1.0) so every glyph is equally crisp and legible.
+    async function sampleSvg(svg) {
+      const img = await loadSvgImage(svg);
+      const box = getBox();
+      const sw = box.w * MASK_SUPERSAMPLE;
+      const sh = box.h * MASK_SUPERSAMPLE;
+      maskCanvas.width = sw;
+      maskCanvas.height = sh;
+      maskCtx.clearRect(0, 0, sw, sh);
+      const vbAttr = (svg.match(/viewBox\s*=\s*["']([^"']+)["']/i) || [])[1];
+      const vb = vbAttr ? vbAttr.trim().split(/[\s,]+/).map(Number) : [0, 0, 64, 64];
+      const vbW = vb[2] || 64;
+      const vbH = vb[3] || 64;
+      const scale = Math.min(sw / vbW, sh / vbH);
+      const dw = vbW * scale;
+      const dh = vbH * scale;
+      maskCtx.drawImage(
+        img,
+        (sw - dw) / 2 - (vb[0] || 0) * scale,
+        (sh - dh) / 2 - (vb[1] || 0) * scale,
+        dw, dh
+      );
+
+      const data = maskCtx.getImageData(0, 0, sw, sh).data;
+      const pts = [];
+      const n = MASK_SUPERSAMPLE;
+      for (let r = box.y; r < box.y + box.h; r++) {
+        for (let c = box.x; c < box.x + box.w; c++) {
+          let sum = 0;
+          for (let sy = 0; sy < n; sy++) {
+            for (let sx = 0; sx < n; sx++) {
+              const px = (c - box.x) * n + sx;
+              const py = (r - box.y) * n + sy;
+              if (px < 0 || py < 0 || px >= sw || py >= sh) continue;
+              sum += data[(py * sw + px) * 4 + 3] / 255;
+            }
+          }
+          if (sum / (n * n) > MASK_THRESHOLD) {
+            pts.push({ x: c * CELL + CELL * 0.5, y: r * CELL + CELL * 0.5, a: 1.0 });
+          }
+        }
+      }
+      return spatialSort(pts);
+    }
+
+    // Word motif rendered as a pi-character mosaic on the same 15px grid.
+    function sampleText(text) {
+      const box = getBox();
+      maskCanvas.width = box.w;
+      maskCanvas.height = box.h;
+      maskCtx.clearRect(0, 0, box.w, box.h);
+      maskCtx.fillStyle = "#fff";
+      maskCtx.textAlign = "center";
+      maskCtx.textBaseline = "middle";
+      let fs = Math.max(6, Math.min(Math.floor(box.h * 0.26), Math.floor(box.w / Math.max(2, text.length * 0.66))));
+      maskCtx.font = `700 ${fs}px "DejaVu Sans Mono", "JetBrains Mono", monospace`;
+      const measured = maskCtx.measureText(text).width || 1;
+      if (measured > box.w * 0.94) {
+        fs = Math.max(5, Math.floor(fs * ((box.w * 0.94) / measured)));
+        maskCtx.font = `700 ${fs}px "DejaVu Sans Mono", "JetBrains Mono", monospace`;
+      }
+      maskCtx.fillText(text, box.w / 2, box.h / 2);
+      const data = maskCtx.getImageData(0, 0, box.w, box.h).data;
+      const pts = [];
+      for (let r = 0; r < box.h; r++) {
+        for (let c = 0; c < box.w; c++) {
+          if (data[(r * box.w + c) * 4 + 3] > 85) {
+            pts.push({ x: (box.x + c) * CELL + CELL * 0.5, y: (box.y + r) * CELL + CELL * 0.5, a: 1.0 });
+          }
+        }
+      }
+      return spatialSort(pts);
+    }
+
+    // Static discreet pi-glyph signature in bottom-right corner (dock clear).
+    function buildWatermark(text) {
+      if (!text) return [];
+      const fontMask = 18;
+      const stride = 4;
+      const step = 7;
+      const c = document.createElement("canvas");
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.font = `600 ${fontMask}px "DejaVu Sans Mono", "JetBrains Mono", monospace`;
+      const width = Math.ceil(g.measureText(text).width) + 8;
+      const height = Math.ceil(fontMask * 1.4);
+      c.width = width;
+      c.height = height;
+      g.font = `600 ${fontMask}px "DejaVu Sans Mono", "JetBrains Mono", monospace`;
+      g.fillStyle = "#fff";
+      g.textBaseline = "middle";
+      g.fillText(text, 4, height / 2);
+      const data = g.getImageData(0, 0, width, height).data;
+      const cols = Math.ceil(width / stride);
+      const rows = Math.ceil(height / stride);
+      const ox = W - cols * step - 36;
+      const oy = H - rows * step - 26;
+      const pts = [];
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          let hit = false;
+          for (let sy = 0; sy < stride && !hit; sy++) {
+            for (let sx = 0; sx < stride; sx++) {
+              const px = col * stride + sx;
+              const py = r * stride + sy;
+              if (px >= width || py >= height) continue;
+              if (data[(py * width + px) * 4 + 3] > 60) { hit = true; break; }
+            }
+          }
+          if (hit) pts.push({ x: ox + col * step + step / 2, y: oy + r * step + step / 2 });
+        }
+      }
+      return pts;
+    }
+
+    function resize() {
+      W = Math.max(320, Number(params.get("w")) || window.innerWidth);
+      H = Math.max(240, Number(params.get("h")) || window.innerHeight);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      COLS = Math.ceil(W / CELL);
+      ROWS = Math.ceil(H / CELL);
+      glyphSprites.clear();
+      bgCache = null;
+    }
+
+    async function rebuildTargets() {
+      const lists = await Promise.all(motifs.map(m =>
+        m.type === "text" ? Promise.resolve(sampleText(m.text)) : sampleSvg(m.svg)
+      ));
+      const counts = lists.map(l => l.length);
+      slotCount = counts.length ? Math.max(...counts) : 0;
+      targets = lists.map(list => {
+        const slots = [];
+        const count = Math.max(1, list.length);
+        for (let i = 0; i < slotCount; i++) {
+          const p = i < list.length ? list[i] : list[i % count];
+          slots.push({ x: p.x, y: p.y, a: i < list.length ? 1.0 : 0.0 });
+        }
+        return slots;
+      });
+      wmGlyph = null;
+      watermarkPts = buildWatermark(watermarkText);
+    }
+
+    function renderAt(rawT) {
+      drawBackground();
+      const N = targets.length;
+      if (N === 0) return;
+      const stepS = Math.max(0.2, holdS) + Math.max(0.2, morphS);
+      const holdFrac = Math.max(0.2, holdS) / stepS;
+      const t = ((rawT % 1) + 1) % 1;
+      const scaled = t * N;
+      const k = Math.floor(scaled) % N;
+      const next = (k + 1) % N;
+      const u = scaled - Math.floor(scaled);
+      const m = Math.max(0, Math.min(1, (u - holdFrac) / (1 - holdFrac)));
+      const e = easeInOutCubic(m);
+      const src = targets[k];
+      const dst = targets[next];
+      const sprite = makeGlyphSprite(theme.piRgb, FONT_PX, 24);
+      const alpha = theme.baseAlpha;
+
+      for (let i = 0; i < slotCount; i++) {
+        const s = src[i];
+        const d = dst[i];
+        if (s.a <= 0.001 && d.a <= 0.001) continue;
+        let x = s.x;
+        let y = s.y;
+        if (m > 0) {
+          const dx = d.x - s.x;
+          const dy = d.y - s.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const sign = (i + k) % 2 === 0 ? 1 : -1;
+          const hash = Math.abs(Math.sin((i + 1) * 127.1 + (k + 1) * 311.7) * 43758.5453) % 1;
+          const curl = sign * Math.min(CURVE_CAP, dist * 0.22) * (0.8 + 0.2 * hash);
+          const cpx = (s.x + d.x) / 2 + (-dy / dist) * curl;
+          const cpy = (s.y + d.y) / 2 + (dx / dist) * curl;
+          const inv = 1 - e;
+          x = inv * inv * s.x + 2 * inv * e * cpx + e * e * d.x;
+          y = inv * inv * s.y + 2 * inv * e * cpy + e * e * d.y;
+        }
+        const a = s.a + (d.a - s.a) * e;
+        if (a <= 0.01) continue;
+        ctx.globalAlpha = Math.min(1, a * alpha);
+        ctx.drawImage(sprite, x - 12, y - 12, 24, 24);
+      }
+
+      // Static, discreet watermark overlay (never animated, never shimmering).
+      if (watermarkPts.length > 0) {
+        if (!wmGlyph) wmGlyph = makeGlyphSprite(theme.piRgb, 7.5, 9.5);
+        ctx.globalAlpha = Math.min(1, alpha * 0.60);
+        for (const p of watermarkPts) ctx.drawImage(wmGlyph, p.x - 4.75, p.y - 4.75, 9.5, 9.5);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function loop(now) {
+      if (capture || rafId === 0) return;
+      renderAt(((now - playStart) % (stepCycleMs())) / stepCycleMs());
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function stepCycleMs() {
+      return Math.max(1, motifs.length) * (holdS + morphS) * 1000;
+    }
+
+    function play() {
+      if (capture || rafId) return;
+      playStart = playStart || performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function pause() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+
+    function setTheme(mode) {
+      theme = THEMES[mode === "light" ? "light" : "dark"];
+      glyphSprites.clear();
+      wmGlyph = null;
+      bgCache = null;
+      document.documentElement.dataset.theme = mode === "light" ? "light" : "dark";
+    }
+
+    async function init() {
+      resize();
+      const data = window.__PI_DATA__ || {};
+      motifs = Array.isArray(data.motifs) ? data.motifs : [];
+      watermarkText = typeof data.watermark === "string" ? data.watermark : "";
+      holdS = Number(data.hold_s) || holdS;
+      morphS = Number(data.morph_s) || morphS;
+      await rebuildTargets();
+      renderAt(0);
+      if (!capture) play();
+      return {
+        count: motifs.length,
+        slots: slotCount,
+        watermark: watermarkPts.length,
+        width: W,
+        height: H,
+        dpr,
+        cycleSeconds: motifs.length * (holdS + morphS)
+      };
+    }
+
+    window.__PI_WALLPAPER__ = {
+      ready: init(),
+      renderAt,
+      setTheme,
+      setDpr(value) {
+        dpr = Math.max(1, Math.min(3, Number(value) || 1));
+        glyphSprites.clear();
+        wmGlyph = null;
+        resize();
+      },
+      play,
+      pause,
+      getInfo() {
+        return { count: motifs.length, slots: slotCount, width: W, height: H, dpr, cycleSeconds: motifs.length * (holdS + morphS) };
+      }
+    };
+  })();
+  </script>
+</body>
+</html>
