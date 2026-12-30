@@ -1,4 +1,5 @@
 """pi-ui - Python palette & typography bridge for k-presentation (python-pptx) and k-pdf."""
+
 from __future__ import annotations
 
 import json

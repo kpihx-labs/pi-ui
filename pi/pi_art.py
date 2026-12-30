@@ -4,6 +4,7 @@
 Generates and queries `pi-catalog.json` (usable from Python, TypeScript, Shell,
 HTML, LaTeX, and slides) and compiles arbitrary PNG/JPG images into π masks.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -50,15 +51,15 @@ FONT_5X7: dict[str, list[str]] = {
 # Hand-crafted generic flagship mark
 FLAGSHIP_MARKS: dict[str, dict[str, str]] = {
     "PI": {
-        "S7": "\n".join([
-            "ππππππππππππππ",
-            "ππππππππππππππ",
-            "   πππ    πππ",
-            "   πππ    πππ",
-            "   πππ    πππ",
-            "  πππ     ππππ",
-            " πππ       ππππ",
-        ]),
+        "S7": (
+            "ππππππππππππππ\n"
+            "ππππππππππππππ\n"
+            "   πππ    πππ\n"
+            "   πππ    πππ\n"
+            "   πππ    πππ\n"
+            "  πππ     ππππ\n"
+            " πππ       ππππ"
+        ),
     },
 }
 
@@ -71,7 +72,10 @@ def render_word(word: str, glyph: str = "π", scale_x: int = 2) -> str:
         bitmap = FONT_5X7.get(key, FONT_5X7[" "])
         sep = "  " if idx > 0 else ""
         for r in range(7):
-            line = "".join((glyph * scale_x) if bit == "1" else (" " * scale_x) for bit in bitmap[r])
+            line = "".join(
+                (glyph * scale_x) if bit == "1" else (" " * scale_x)
+                for bit in bitmap[r]
+            )
             rows[r] += sep + line
     return "\n".join(r.rstrip() for r in rows)
 
@@ -82,7 +86,9 @@ def build_catalog() -> dict[str, Any]:
     catalog: dict[str, Any] = {
         "version": "1.0.0",
         "glyph": "π",
-        "shapes": sorted(p.stem for p in Path(__file__).with_name("shapes").glob("*.svg")),
+        "shapes": sorted(
+            p.stem for p in Path(__file__).with_name("shapes").glob("*.svg")
+        ),
         "marks": dict(FLAGSHIP_MARKS),
     }
     for w in words:
@@ -93,13 +99,15 @@ def build_catalog() -> dict[str, Any]:
     return catalog
 
 
-def compile_image(image_path: Path, width: int = 64, mode: str = "silhouette", threshold: int = 128) -> dict[str, Any]:
+def compile_image(
+    image_path: Path, width: int = 64, mode: str = "silhouette", threshold: int = 128
+) -> dict[str, Any]:
     """Compile any PNG/JPG image into a portable π grid JSON (requires Pillow via uv run --with pillow)."""
     from PIL import Image, ImageFilter  # type: ignore
 
     img = Image.open(image_path).convert("L")
     aspect = img.height / max(1, img.width)
-    height = max(8, int(round(width * aspect * 0.55)))
+    height = max(8, round(width * aspect * 0.55))
     img = img.resize((width, height))
     if mode == "contour":
         img = img.filter(ImageFilter.FIND_EDGES)
@@ -136,20 +144,30 @@ def main() -> None:
     p_show.add_argument("name", help="Mark name (PI, LABS, EXPLORE...) or custom word")
     p_show.add_argument("--size", default="S8", help="Size key (S6, S7, S8)")
 
-    p_comp = sub.add_parser("compile", help="Compile a PNG/JPG image into a π grid JSON")
+    p_comp = sub.add_parser(
+        "compile", help="Compile a PNG/JPG image into a π grid JSON"
+    )
     p_comp.add_argument("input", type=Path)
     p_comp.add_argument("--width", type=int, default=64)
-    p_comp.add_argument("--mode", choices=["silhouette", "contour", "halftone"], default="silhouette")
+    p_comp.add_argument(
+        "--mode", choices=["silhouette", "contour", "halftone"], default="silhouette"
+    )
     p_comp.add_argument("--threshold", type=int, default=128)
     p_comp.add_argument("--out", type=Path, required=True)
 
     args = parser.parse_args()
     if args.cmd == "build":
         cat = build_catalog()
-        CATALOG_PATH.write_text(json.dumps(cat, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        CATALOG_PATH.write_text(
+            json.dumps(cat, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
         print(f"Wrote {CATALOG_PATH} ({len(cat['marks'])} marks)")
     elif args.cmd == "show":
-        cat = json.loads(CATALOG_PATH.read_text(encoding="utf-8")) if CATALOG_PATH.exists() else build_catalog()
+        cat = (
+            json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+            if CATALOG_PATH.exists()
+            else build_catalog()
+        )
         key = args.name.upper()
         if key in cat["marks"]:
             variants = cat["marks"][key]
@@ -157,9 +175,15 @@ def main() -> None:
         else:
             print(render_word(args.name))
     elif args.cmd == "compile":
-        result = compile_image(args.input, width=args.width, mode=args.mode, threshold=args.threshold)
-        args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"Compiled {args.input} -> {args.out} ({result['width']}x{result['height']})")
+        result = compile_image(
+            args.input, width=args.width, mode=args.mode, threshold=args.threshold
+        )
+        args.out.write_text(
+            json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        print(
+            f"Compiled {args.input} -> {args.out} ({result['width']}x{result['height']})"
+        )
 
 
 if __name__ == "__main__":

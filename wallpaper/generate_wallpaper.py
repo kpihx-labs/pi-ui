@@ -14,6 +14,7 @@ Usage:
   uv run --no-project --with playwright python3 wallpaper/generate_wallpaper.py --control-sheet
   uv run --no-project --with playwright python3 wallpaper/generate_wallpaper.py --logos-dir /path/to/svgs --watermark ""
 """
+
 from __future__ import annotations
 
 import argparse
@@ -40,7 +41,9 @@ TAG_RE = re.compile(r"<([a-zA-Z][\w:-]*)\b([^>]*?)\s*(/?)>", re.IGNORECASE)
 FILL_RE = re.compile(r'\bfill\s*=\s*["\']([^"\']*)["\']', re.IGNORECASE)
 STROKE_RE = re.compile(r'\bstroke\s*=\s*["\']([^"\']*)["\']', re.IGNORECASE)
 STROKE_W_RE = re.compile(r'(\bstroke-width\s*=\s*["\'])([^"\']*)(["\'])', re.IGNORECASE)
-OPACITY_RE = re.compile(r'\b(?:opacity|fill-opacity|stroke-opacity)\s*=\s*["\'][^"\']*["\']', re.IGNORECASE)
+OPACITY_RE = re.compile(
+    r'\b(?:opacity|fill-opacity|stroke-opacity)\s*=\s*["\'][^"\']*["\']', re.IGNORECASE
+)
 SHAPE_TAGS = {"path", "circle", "rect", "polygon", "polyline", "ellipse", "line"}
 
 
@@ -51,16 +54,32 @@ def sanitize_svg(raw: str, min_stroke: float = 6.0, stroke_ref: float = 100.0) -
     svg = XML_DECL_RE.sub("", svg)
     svg = CSS_VAR_RE.sub("#ffffff", svg)
     svg = OPACITY_RE.sub('opacity="1"', svg)
-    svg = FILL_RE.sub(lambda m: 'fill="#ffffff"' if m.group(1).strip().lower() != "none" else 'fill="none"', svg)
-    svg = STROKE_RE.sub(lambda m: 'stroke="#ffffff"' if m.group(1).strip().lower() != "none" else 'stroke="none"', svg)
+    svg = FILL_RE.sub(
+        lambda m: (
+            'fill="#ffffff"' if m.group(1).strip().lower() != "none" else 'fill="none"'
+        ),
+        svg,
+    )
+    svg = STROKE_RE.sub(
+        lambda m: (
+            'stroke="#ffffff"'
+            if m.group(1).strip().lower() != "none"
+            else 'stroke="none"'
+        ),
+        svg,
+    )
 
-    vb = re.search(r'viewBox\s*=\s*["\'][^"\']*?[\s,]([\d.]+)[\s,]([\d.]+)["\']', svg, re.IGNORECASE)
+    vb = re.search(
+        r'viewBox\s*=\s*["\'][^"\']*?[\s,]([\d.]+)[\s,]([\d.]+)["\']',
+        svg,
+        re.IGNORECASE,
+    )
     vb_w = float(vb.group(2)) if vb else 64.0
     min_sw = min_stroke * (vb_w / stroke_ref) if stroke_ref > 0 else min_stroke
 
     def bump_sw(m: re.Match[str]) -> str:
         val = float(re.sub(r"[^0-9.]", "", m.group(2)) or 0)
-        return f'{m.group(1)}{max(val, min_sw):g}{m.group(3)}'
+        return f"{m.group(1)}{max(val, min_sw):g}{m.group(3)}"
 
     svg = STROKE_W_RE.sub(bump_sw, svg)
 
@@ -76,7 +95,11 @@ def sanitize_svg(raw: str, min_stroke: float = 6.0, stroke_ref: float = 100.0) -
             attrs += f' stroke-width="{min_sw:g}"'
         if tag in SHAPE_TAGS and not root_has_fill and not fm and not sm:
             attrs += ' fill="#ffffff"'
-        if tag in SHAPE_TAGS and fm and fm.group(1).strip().lower() not in ("none", "#ffffff", "#fff"):
+        if (
+            tag in SHAPE_TAGS
+            and fm
+            and fm.group(1).strip().lower() not in ("none", "#ffffff", "#fff")
+        ):
             attrs = FILL_RE.sub('fill="#ffffff"', attrs)
         return f"<{m.group(1)}{attrs}{self_close}>"
 
@@ -107,21 +130,42 @@ def load_config(config_path: Path) -> dict:
 
 
 LAYOUT_KEYS = {
-    "motif_center_y_pct", "motif_box_w_pct", "motif_box_h_pct",
-    "watermark_pos", "watermark_y_pct", "safe_zone_y",
-    "pi_alpha", "watermark_alpha", "pi_alpha_scale", "watermark_alpha_scale",
+    "motif_center_y_pct",
+    "motif_box_w_pct",
+    "motif_box_h_pct",
+    "watermark_pos",
+    "watermark_y_pct",
+    "safe_zone_y",
+    "pi_alpha",
+    "watermark_alpha",
+    "pi_alpha_scale",
+    "watermark_alpha_scale",
 }
 
 
-def build_motifs(svgs: list[Path], config: dict, min_stroke: float, stroke_ref: float,
-                 watermark_override: str | None, layout_override: dict | None = None,
-                 max_duration_override: float | None = None) -> tuple[list[dict], str, float, float, Path]:
+def build_motifs(
+    svgs: list[Path],
+    config: dict,
+    min_stroke: float,
+    stroke_ref: float,
+    watermark_override: str | None,
+    layout_override: dict | None = None,
+    max_duration_override: float | None = None,
+) -> tuple[list[dict], str, float, float, Path]:
     words = [str(w) for w in config.get("words", []) if str(w).strip()]
-    watermark = watermark_override if watermark_override is not None else str(config.get("watermark", ""))
+    watermark = (
+        watermark_override
+        if watermark_override is not None
+        else str(config.get("watermark", ""))
+    )
     hold_s = float(config.get("hold_s", 5.0))
     morph_s = float(config.get("morph_s", 1.5))
     config_dir = config.get("_config_dir")
-    data_path = Path(config_dir) / "motifs.data.js" if config_dir else WALLPAPER_DIR / "motifs.data.js"
+    data_path = (
+        Path(config_dir) / "motifs.data.js"
+        if config_dir
+        else WALLPAPER_DIR / "motifs.data.js"
+    )
 
     interleave_name = str(config.get("interleave_svg", "")).strip().lower()
     interleave_every = max(0, int(config.get("interleave_every", 0)))
@@ -129,8 +173,14 @@ def build_motifs(svgs: list[Path], config: dict, min_stroke: float, stroke_ref: 
     interleave_svg = None
     base_svgs: list[Path] = []
     for path in svgs:
-        if interleave_every > 0 and interleave_name and path.name.lower() == interleave_name:
-            interleave_svg = sanitize_svg(path.read_text(encoding="utf-8"), min_stroke, stroke_ref)
+        if (
+            interleave_every > 0
+            and interleave_name
+            and path.name.lower() == interleave_name
+        ):
+            interleave_svg = sanitize_svg(
+                path.read_text(encoding="utf-8"), min_stroke, stroke_ref
+            )
         else:
             base_svgs.append(path)
 
@@ -139,25 +189,56 @@ def build_motifs(svgs: list[Path], config: dict, min_stroke: float, stroke_ref: 
     while si < len(base_svgs) or wi < len(words):
         for _ in range(2):
             if si < len(base_svgs):
-                motifs.append({
-                    "type": "svg",
-                    "id": f"svg-{si:02d}",
-                    "name": base_svgs[si].name,
-                    "svg": sanitize_svg(base_svgs[si].read_text(encoding="utf-8"), min_stroke, stroke_ref),
-                })
+                motifs.append(
+                    {
+                        "type": "svg",
+                        "id": f"svg-{si:02d}",
+                        "name": base_svgs[si].name,
+                        "svg": sanitize_svg(
+                            base_svgs[si].read_text(encoding="utf-8"),
+                            min_stroke,
+                            stroke_ref,
+                        ),
+                    }
+                )
                 si += 1
         if wi < len(words):
-            motifs.append({"type": "text", "id": f"word-{wi:02d}", "name": words[wi], "text": words[wi]})
+            motifs.append(
+                {
+                    "type": "text",
+                    "id": f"word-{wi:02d}",
+                    "name": words[wi],
+                    "text": words[wi],
+                }
+            )
             wi += 1
 
     # Start the cycle with the heartbeat motif (index 0), weave it every N base
     # motifs, and never end on it so the seamless loop never doubles up.
     if interleave_svg and interleave_every > 0:
-        woven: list[dict] = [{"type": "svg", "id": interleave_id, "name": interleave_name, "svg": interleave_svg}]
+        woven: list[dict] = [
+            {
+                "type": "svg",
+                "id": interleave_id,
+                "name": interleave_name,
+                "svg": interleave_svg,
+            }
+        ]
         for idx, motif in enumerate(motifs, 1):
             woven.append(motif)
-            if idx % interleave_every == 0 and idx < len(motifs) and woven[-1]["id"] != interleave_id:
-                woven.append({"type": "svg", "id": interleave_id, "name": interleave_name, "svg": interleave_svg})
+            if (
+                idx % interleave_every == 0
+                and idx < len(motifs)
+                and woven[-1]["id"] != interleave_id
+            ):
+                woven.append(
+                    {
+                        "type": "svg",
+                        "id": interleave_id,
+                        "name": interleave_name,
+                        "svg": interleave_svg,
+                    }
+                )
         motifs = woven
 
     sequence = config.get("sequence")
@@ -167,18 +248,26 @@ def build_motifs(svgs: list[Path], config: dict, min_stroke: float, stroke_ref: 
         for entry in sequence:
             key = str(entry)
             if key not in by_name:
-                raise SystemExit(f"Sequence motif '{key}' not found in compiled motifs: {sorted(by_name)}")
+                raise SystemExit(
+                    f"Sequence motif '{key}' not found in compiled motifs: {sorted(by_name)}"
+                )
             selected.append(by_name[key])
         motifs = selected
 
-    max_duration_s = max_duration_override if max_duration_override is not None else config.get("max_duration_s")
+    max_duration_s = (
+        max_duration_override
+        if max_duration_override is not None
+        else config.get("max_duration_s")
+    )
     if max_duration_s is not None and motifs:
         budget = float(max_duration_s) / len(motifs)
         if hold_s + morph_s > budget:
             morph_s = max(0.2, min(morph_s, budget * 0.35))
             hold_s = max(0.2, budget - morph_s)
 
-    layout = {k: v for k, v in dict(config.get("layout") or {}).items() if k in LAYOUT_KEYS}
+    layout = {
+        k: v for k, v in dict(config.get("layout") or {}).items() if k in LAYOUT_KEYS
+    }
     if layout_override:
         layout.update({k: v for k, v in layout_override.items() if k in LAYOUT_KEYS})
 
@@ -192,7 +281,9 @@ def build_motifs(svgs: list[Path], config: dict, min_stroke: float, stroke_ref: 
     }
     data_path.parent.mkdir(parents=True, exist_ok=True)
     data_path.write_text(
-        "window.__PI_DATA__ = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n",
+        "window.__PI_DATA__ = "
+        + json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        + ";\n",
         encoding="utf-8",
     )
     return motifs, watermark, hold_s, morph_s, data_path
@@ -211,18 +302,35 @@ def frame_bytes(page, t: float, fmt: str, quality: float) -> bytes:
     return base64.b64decode(b64)
 
 
-def open_page(playwright, data_path: Path, theme: str, width: int, height: int, dpr: int,
-              layout: dict | None = None):
+def open_page(
+    playwright,
+    data_path: Path,
+    theme: str,
+    width: int,
+    height: int,
+    dpr: int,
+    layout: dict | None = None,
+):
     browser = playwright.chromium.launch(headless=True)
-    page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
+    page = browser.new_page(
+        viewport={"width": width, "height": height}, device_scale_factor=1
+    )
     page.add_init_script(path=str(data_path))
-    url = RENDER_HTML.as_uri() + f"?theme={theme}&capture=1&w={width}&h={height}&dpr={dpr}"
+    url = (
+        RENDER_HTML.as_uri()
+        + f"?theme={theme}&capture=1&w={width}&h={height}&dpr={dpr}"
+    )
     if layout:
         from urllib.parse import urlencode
+
         params = {}
         for key, value in layout.items():
             if key in LAYOUT_KEYS:
-                params[key] = ",".join(str(v) for v in value) if isinstance(value, (list, tuple)) else str(value)
+                params[key] = (
+                    ",".join(str(v) for v in value)
+                    if isinstance(value, (list, tuple))
+                    else str(value)
+                )
         if params:
             url += "&" + urlencode(params)
     page.goto(url, wait_until="load")
@@ -233,24 +341,71 @@ def open_page(playwright, data_path: Path, theme: str, width: int, height: int, 
     return browser, page, info
 
 
-def render_video(playwright, data_path: Path, theme: str, width: int, height: int, out_path: Path,
-                 fps: int, seconds: float, crf: int, preset: str, fmt: str, quality: float,
-                 layout: dict | None = None) -> None:
+def render_video(
+    playwright,
+    data_path: Path,
+    theme: str,
+    width: int,
+    height: int,
+    out_path: Path,
+    fps: int,
+    seconds: float,
+    crf: int,
+    preset: str,
+    fmt: str,
+    quality: float,
+    layout: dict | None = None,
+) -> None:
     frames = max(2, round(fps * seconds))
-    browser, page, info = open_page(playwright, data_path, theme, width, height, 1, layout)
-    print(f"  engine: {info['count']} motifs, {info['slots']} pi slots, cycle {info['cycleSeconds']}s, watermark glyphs {info['watermark']}", flush=True)
+    browser, page, info = open_page(
+        playwright, data_path, theme, width, height, 1, layout
+    )
+    print(
+        f"  engine: {info['count']} motifs, {info['slots']} pi slots, cycle {info['cycleSeconds']}s, watermark glyphs {info['watermark']}",
+        flush=True,
+    )
 
     tmp = out_path.with_name(f".{out_path.stem}.{os.getpid()}.tmp.mp4")
     cmd = [
-        "ffmpeg", "-y", "-loglevel", "error",
-        "-f", "image2pipe", "-vcodec", "mjpeg" if fmt == "jpeg" else "png",
-        "-framerate", str(fps), "-i", "-",
-        "-frames:v", str(frames),
-        "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p",
-        "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
-        "-pix_fmt", "yuv420p", "-color_range", "tv", "-profile:v", "high", "-level:v", "4.2",
-        "-g", str(fps), "-keyint_min", str(fps), "-sc_threshold", "0",
-        "-an", "-r", str(fps),
+        "ffmpeg",
+        "-y",
+        "-loglevel",
+        "error",
+        "-f",
+        "image2pipe",
+        "-vcodec",
+        "mjpeg" if fmt == "jpeg" else "png",
+        "-framerate",
+        str(fps),
+        "-i",
+        "-",
+        "-frames:v",
+        str(frames),
+        "-vf",
+        "scale=in_range=pc:out_range=tv,format=yuv420p",
+        "-c:v",
+        "libx264",
+        "-preset",
+        preset,
+        "-crf",
+        str(crf),
+        "-pix_fmt",
+        "yuv420p",
+        "-color_range",
+        "tv",
+        "-profile:v",
+        "high",
+        "-level:v",
+        "4.2",
+        "-g",
+        str(fps),
+        "-keyint_min",
+        str(fps),
+        "-sc_threshold",
+        "0",
+        "-an",
+        "-r",
+        str(fps),
         str(tmp),
     ]
     start = time.monotonic()
@@ -263,44 +418,99 @@ def render_video(playwright, data_path: Path, theme: str, width: int, height: in
                     proc.stdin.write(frame_bytes(page, i / frames, fmt, quality))
                 except BrokenPipeError as exc:
                     errfile.seek(0)
-                    raise RuntimeError(f"ffmpeg closed stdin: {errfile.read().decode(errors='replace')}") from exc
+                    raise RuntimeError(
+                        f"ffmpeg closed stdin: {errfile.read().decode(errors='replace')}"
+                    ) from exc
                 if (i + 1) % (fps * 10) == 0 or i == frames - 1:
                     elapsed = time.monotonic() - start
-                    print(f"    frame {i + 1}/{frames} ({elapsed:.1f}s, {(i + 1) / elapsed:.1f} fps)", flush=True)
+                    print(
+                        f"    frame {i + 1}/{frames} ({elapsed:.1f}s, {(i + 1) / elapsed:.1f} fps)",
+                        flush=True,
+                    )
         finally:
             proc.stdin.close()
         rc = proc.wait()
         if rc != 0:
             errfile.seek(0)
-            raise RuntimeError(f"ffmpeg failed ({rc}): {errfile.read().decode(errors='replace')}")
+            raise RuntimeError(
+                f"ffmpeg failed ({rc}): {errfile.read().decode(errors='replace')}"
+            )
     browser.close()
     # Faststart remux from a clean temp file avoids duplicate moov atoms on long encodes.
-    subprocess.run([
-        "ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp),
-        "-c", "copy", "-movflags", "+faststart", str(out_path),
-    ], check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            str(tmp),
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
+            str(out_path),
+        ],
+        check=True,
+    )
     tmp.unlink(missing_ok=True)
-    verify = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out_path), "-f", "null", "-"], capture_output=True, text=True)
+    verify = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(out_path), "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     if verify.returncode != 0 or verify.stderr.strip():
-        raise RuntimeError(f"Encoded stream failed full decode check: {verify.stderr[:400]}")
-    print(f"  OK {out_path.name} ({out_path.stat().st_size // 1024} KB, {frames} frames, decode verified)", flush=True)
+        raise RuntimeError(
+            f"Encoded stream failed full decode check: {verify.stderr[:400]}"
+        )
+    print(
+        f"  OK {out_path.name} ({out_path.stat().st_size // 1024} KB, {frames} frames, decode verified)",
+        flush=True,
+    )
 
 
-def render_png(playwright, data_path: Path, theme: str, width: int, height: int, dpr: int, t: float,
-               out_path: Path, layout: dict | None = None) -> None:
-    browser, page, _ = open_page(playwright, data_path, theme, width, height, dpr, layout)
+def render_png(
+    playwright,
+    data_path: Path,
+    theme: str,
+    width: int,
+    height: int,
+    dpr: int,
+    t: float,
+    out_path: Path,
+    layout: dict | None = None,
+) -> None:
+    browser, page, _ = open_page(
+        playwright, data_path, theme, width, height, dpr, layout
+    )
     data = frame_bytes(page, t, "png", 1.0)
     browser.close()
     out_path.write_bytes(data)
-    print(f"  OK {out_path.name} ({width * dpr}x{height * dpr}, {out_path.stat().st_size // 1024} KB)", flush=True)
+    print(
+        f"  OK {out_path.name} ({width * dpr}x{height * dpr}, {out_path.stat().st_size // 1024} KB)",
+        flush=True,
+    )
 
 
-def render_control_sheet(playwright, data_path: Path, motifs: list[dict], hold_s: float, morph_s: float,
-                         out_path: Path, width: int = 960, height: int = 600, layout: dict | None = None,
-                         tile_w: int | None = None, cols: int | None = None,
-                         selected: list[str] | None = None, theme: str = "dark") -> None:
-    from PIL import Image, ImageDraw
+def render_control_sheet(
+    playwright,
+    data_path: Path,
+    motifs: list[dict],
+    hold_s: float,
+    morph_s: float,
+    out_path: Path,
+    width: int = 960,
+    height: int = 600,
+    layout: dict | None = None,
+    tile_w: int | None = None,
+    cols: int | None = None,
+    selected: list[str] | None = None,
+    theme: str = "dark",
+) -> None:
     import io
+
+    from PIL import Image, ImageDraw
 
     step_s = hold_s + morph_s
     hold_frac = hold_s / step_s
@@ -311,7 +521,9 @@ def render_control_sheet(playwright, data_path: Path, motifs: list[dict], hold_s
         by_name = {m["name"]: m for m in motifs}
         for key in selected:
             if key not in by_name:
-                raise SystemExit(f"Control sheet frame '{key}' not found in compiled motifs")
+                raise SystemExit(
+                    f"Control sheet frame '{key}' not found in compiled motifs"
+                )
             picked.append((key, by_name[key]))
     else:
         for i in range(0, N, step_index):
@@ -329,36 +541,60 @@ def render_control_sheet(playwright, data_path: Path, motifs: list[dict], hold_s
     rows = (len(picked) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * cw, rows * ch), (8, 8, 10))
     draw = ImageDraw.Draw(sheet)
-    portrait = height > width
-    browser, page, info = open_page(playwright, data_path, theme, width, height, 1, layout)
-    print(f"  control sheet: {info['count']} motifs at {width}x{height}, {len(picked)} frames", flush=True)
+    browser, page, info = open_page(
+        playwright, data_path, theme, width, height, 1, layout
+    )
+    print(
+        f"  control sheet: {info['count']} motifs at {width}x{height}, {len(picked)} frames",
+        flush=True,
+    )
     for i, (label, motif) in enumerate(picked):
         idx = next((j for j, m in enumerate(motifs) if m is motif), 0)
         t = (idx + hold_frac * 0.5) / N
         raw = frame_bytes(page, t, "png", 1.0)
-        tile = Image.open(io.BytesIO(raw)).convert("RGB").resize((cw, ch - label_h), Image.Resampling.LANCZOS)
+        tile = (
+            Image.open(io.BytesIO(raw))
+            .convert("RGB")
+            .resize((cw, ch - label_h), Image.Resampling.LANCZOS)
+        )
         x, y = (i % cols) * cw, (i // cols) * ch
         sheet.paste(tile, (x, y))
         draw.text((x + 12, y + ch - label_h + 9), label[:60], fill=(210, 210, 215))
     browser.close()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_path, "PNG")
-    print(f"  OK control sheet: {out_path} ({len(picked)} frames, {sheet.width}x{sheet.height})", flush=True)
+    print(
+        f"  OK control sheet: {out_path} ({len(picked)} frames, {sheet.width}x{sheet.height})",
+        flush=True,
+    )
 
 
 def probe(path: Path, expect_w: int, expect_h: int, fps: int) -> None:
-    out = subprocess.check_output([
-        "ffprobe", "-v", "error", "-select_streams", "v:0",
-        "-show_entries", "stream=codec_name,width,height,pix_fmt,r_frame_rate,nb_frames,duration",
-        "-of", "json", str(path),
-    ], text=True)
+    out = subprocess.check_output(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=codec_name,width,height,pix_fmt,r_frame_rate,nb_frames,duration",
+            "-of",
+            "json",
+            str(path),
+        ],
+        text=True,
+    )
     stream = json.loads(out)["streams"][0]
     assert stream["codec_name"] == "h264", stream
     assert stream["width"] == expect_w and stream["height"] == expect_h, stream
     assert stream["pix_fmt"] == "yuv420p", stream
     assert stream["r_frame_rate"] == f"{fps}/1", stream
-    print(f"  probe: {stream['width']}x{stream['height']} {stream['codec_name']}/{stream['pix_fmt']} "
-          f"{stream['r_frame_rate']} frames={stream.get('nb_frames')} duration={stream.get('duration')}", flush=True)
+    print(
+        f"  probe: {stream['width']}x{stream['height']} {stream['codec_name']}/{stream['pix_fmt']} "
+        f"{stream['r_frame_rate']} frames={stream.get('nb_frames')} duration={stream.get('duration')}",
+        flush=True,
+    )
 
 
 def parse_resolution(value: str) -> tuple[int, int]:
@@ -376,37 +612,100 @@ def main() -> None:
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--crf", type=int, default=16)
-    ap.add_argument("--preset", default="medium", choices=["ultrafast", "fast", "medium", "slow"])
-    ap.add_argument("--frame-format", default="jpeg", choices=["jpeg", "png"], help="Intermediate frame codec (jpeg q0.98 is ~3x faster)")
+    ap.add_argument(
+        "--preset", default="medium", choices=["ultrafast", "fast", "medium", "slow"]
+    )
+    ap.add_argument(
+        "--frame-format",
+        default="jpeg",
+        choices=["jpeg", "png"],
+        help="Intermediate frame codec (jpeg q0.98 is ~3x faster)",
+    )
     ap.add_argument("--jpeg-quality", type=float, default=0.98)
-    ap.add_argument("--min-stroke", type=float, default=6.0, help="Auto-thicken SVG strokes to at least this pixel width")
-    ap.add_argument("--stroke-ref", type=float, default=100.0, help="Reference viewBox width for min-stroke (6px at 100px)")
-    ap.add_argument("--png-dpr", type=int, default=2, help="Supersampling for 4K PNG fallbacks")
-    ap.add_argument("--resolutions", nargs="+", type=parse_resolution, default=[(1920, 1200), (1920, 1080)])
-    ap.add_argument("--themes", nargs="+", default=["dark", "light"], choices=["dark", "light"])
+    ap.add_argument(
+        "--min-stroke",
+        type=float,
+        default=6.0,
+        help="Auto-thicken SVG strokes to at least this pixel width",
+    )
+    ap.add_argument(
+        "--stroke-ref",
+        type=float,
+        default=100.0,
+        help="Reference viewBox width for min-stroke (6px at 100px)",
+    )
+    ap.add_argument(
+        "--png-dpr", type=int, default=2, help="Supersampling for 4K PNG fallbacks"
+    )
+    ap.add_argument(
+        "--resolutions",
+        nargs="+",
+        type=parse_resolution,
+        default=[(1920, 1200), (1920, 1080)],
+    )
+    ap.add_argument(
+        "--themes", nargs="+", default=["dark", "light"], choices=["dark", "light"]
+    )
     ap.add_argument("--watermark", help="Override watermark text")
-    ap.add_argument("--stem", default="kui-logos", help="Output filename stem (default keeps desktop kui-logos-*)")
-    ap.add_argument("--max-duration", type=float, help="Cap total loop duration in seconds by tightening hold/morph")
-    ap.add_argument("--layout", help="JSON object or path to JSON file with portrait layout overrides")
+    ap.add_argument(
+        "--stem",
+        default="kui-logos",
+        help="Output filename stem (default keeps desktop kui-logos-*)",
+    )
+    ap.add_argument(
+        "--max-duration",
+        type=float,
+        help="Cap total loop duration in seconds by tightening hold/morph",
+    )
+    ap.add_argument(
+        "--layout",
+        help="JSON object or path to JSON file with portrait layout overrides",
+    )
     ap.add_argument("--motif-center-y-pct", type=float)
     ap.add_argument("--motif-box-w-pct", type=float)
     ap.add_argument("--motif-box-h-pct", type=float)
     ap.add_argument("--watermark-pos", choices=["bottom-right", "bottom-center"])
     ap.add_argument("--watermark-y-pct", type=float)
-    ap.add_argument("--safe-zone-y", help="Motif safe zone as START,END percentages, e.g. 52,80")
+    ap.add_argument(
+        "--safe-zone-y", help="Motif safe zone as START,END percentages, e.g. 52,80"
+    )
     ap.add_argument("--pi-alpha", type=float, help="Pi glyph opacity override (0..1)")
-    ap.add_argument("--watermark-alpha", type=float, help="Watermark opacity override (0..1)")
-    ap.add_argument("--pi-alpha-scale", type=float, help="Multiply theme pi opacity by this factor")
-    ap.add_argument("--watermark-alpha-scale", type=float, help="Multiply theme watermark opacity by this factor")
+    ap.add_argument(
+        "--watermark-alpha", type=float, help="Watermark opacity override (0..1)"
+    )
+    ap.add_argument(
+        "--pi-alpha-scale", type=float, help="Multiply theme pi opacity by this factor"
+    )
+    ap.add_argument(
+        "--watermark-alpha-scale",
+        type=float,
+        help="Multiply theme watermark opacity by this factor",
+    )
     ap.add_argument("--control-sheet-theme", default="dark", choices=["dark", "light"])
     ap.add_argument("--control-sheet-cols", type=int)
     ap.add_argument("--control-sheet-tile-w", type=int)
     ap.add_argument("--skip-video", action="store_true")
-    ap.add_argument("--skip-png", action="store_true", help="Skip PNG fallbacks (useful for secondary resolution renders)")
-    ap.add_argument("--preview", choices=["dark", "light"], help="Render one still PNG into wallpaper/ for inspection")
-    ap.add_argument("--control-sheet", action="store_true", help="Render a contact sheet of motifs")
-    ap.add_argument("--control-sheet-out", type=Path, help="Override control sheet output path")
-    ap.add_argument("--control-sheet-frames", nargs="+", help="Exact motif names to show in the control sheet, in order")
+    ap.add_argument(
+        "--skip-png",
+        action="store_true",
+        help="Skip PNG fallbacks (useful for secondary resolution renders)",
+    )
+    ap.add_argument(
+        "--preview",
+        choices=["dark", "light"],
+        help="Render one still PNG into wallpaper/ for inspection",
+    )
+    ap.add_argument(
+        "--control-sheet", action="store_true", help="Render a contact sheet of motifs"
+    )
+    ap.add_argument(
+        "--control-sheet-out", type=Path, help="Override control sheet output path"
+    )
+    ap.add_argument(
+        "--control-sheet-frames",
+        nargs="+",
+        help="Exact motif names to show in the control sheet, in order",
+    )
     args = ap.parse_args()
 
     layout_override = {}
@@ -419,9 +718,17 @@ def main() -> None:
         if not isinstance(parsed, dict):
             raise SystemExit("--layout must be a JSON object")
         layout_override.update({k: v for k, v in parsed.items() if k in LAYOUT_KEYS})
-    for key in ("motif_center_y_pct", "motif_box_w_pct", "motif_box_h_pct", "watermark_pos",
-                "watermark_y_pct", "pi_alpha", "watermark_alpha",
-                "pi_alpha_scale", "watermark_alpha_scale"):
+    for key in (
+        "motif_center_y_pct",
+        "motif_box_w_pct",
+        "motif_box_h_pct",
+        "watermark_pos",
+        "watermark_y_pct",
+        "pi_alpha",
+        "watermark_alpha",
+        "pi_alpha_scale",
+        "watermark_alpha_scale",
+    ):
         val = getattr(args, key)
         if val is not None:
             layout_override[key] = val
@@ -445,15 +752,23 @@ def main() -> None:
     svgs = discover_svgs(logos_dir)
     print(f"Discovered {len(svgs)} SVG files in {logos_dir}", flush=True)
     motifs, watermark, hold_s, morph_s, data_path = build_motifs(
-        svgs, config, args.min_stroke, args.stroke_ref, args.watermark,
-        layout_override, args.max_duration,
+        svgs,
+        config,
+        args.min_stroke,
+        args.stroke_ref,
+        args.watermark,
+        layout_override,
+        args.max_duration,
     )
     cycle_s = len(motifs) * (hold_s + morph_s)
-    print(f"Compiled {len(motifs)} motifs ({len(svgs)} SVG, "
-          f"{sum(1 for m in motifs if m['type'] == 'text')} words, "
-          f"{sum(1 for m in motifs if m['id'] == 'svg-interleave')} heartbeat interleave), "
-          f"hold={hold_s}s morph={morph_s}s cycle={cycle_s}s, watermark={'set' if watermark else 'empty'}, "
-          f"layout={json.dumps(layout_override)}", flush=True)
+    print(
+        f"Compiled {len(motifs)} motifs ({len(svgs)} SVG, "
+        f"{sum(1 for m in motifs if m['type'] == 'text')} words, "
+        f"{sum(1 for m in motifs if m['id'] == 'svg-interleave')} heartbeat interleave), "
+        f"hold={hold_s}s morph={morph_s}s cycle={cycle_s}s, watermark={'set' if watermark else 'empty'}, "
+        f"layout={json.dumps(layout_override)}",
+        flush=True,
+    )
     print(f"Compiled motif data: {data_path}", flush=True)
 
     from playwright.sync_api import sync_playwright
@@ -463,10 +778,19 @@ def main() -> None:
             primary_w, primary_h = args.resolutions[0]
             control = args.control_sheet_out or (args.out_dir / "control-sheet.png")
             render_control_sheet(
-                playwright, data_path, motifs, hold_s, morph_s, control,
-                primary_w, primary_h, layout_override,
-                tile_w=args.control_sheet_tile_w, cols=args.control_sheet_cols,
-                selected=args.control_sheet_frames, theme=args.control_sheet_theme,
+                playwright,
+                data_path,
+                motifs,
+                hold_s,
+                morph_s,
+                control,
+                primary_w,
+                primary_h,
+                layout_override,
+                tile_w=args.control_sheet_tile_w,
+                cols=args.control_sheet_cols,
+                selected=args.control_sheet_frames,
+                theme=args.control_sheet_theme,
             )
             return
         if args.preview:
@@ -479,17 +803,47 @@ def main() -> None:
 
         for theme in args.themes:
             for width, height in args.resolutions:
-                suffix = "" if (width, height) == (primary_w, primary_h) else f"-{width}x{height}"
+                suffix = (
+                    ""
+                    if (width, height) == (primary_w, primary_h)
+                    else f"-{width}x{height}"
+                )
                 out = args.out_dir / f"{args.stem}-{theme}{suffix}.mp4"
                 if not args.skip_video:
-                    print(f"Rendering {theme} video {width}x{height} @ {args.fps}fps ({cycle_s}s)...", flush=True)
-                    render_video(playwright, data_path, theme, width, height, out, args.fps, cycle_s,
-                                 args.crf, args.preset, args.frame_format, args.jpeg_quality, layout_override)
+                    print(
+                        f"Rendering {theme} video {width}x{height} @ {args.fps}fps ({cycle_s}s)...",
+                        flush=True,
+                    )
+                    render_video(
+                        playwright,
+                        data_path,
+                        theme,
+                        width,
+                        height,
+                        out,
+                        args.fps,
+                        cycle_s,
+                        args.crf,
+                        args.preset,
+                        args.frame_format,
+                        args.jpeg_quality,
+                        layout_override,
+                    )
                     probe(out, width, height, args.fps)
             if not args.skip_png:
                 png = args.out_dir / f"{args.stem}-{theme}.png"
                 print(f"Rendering {theme} fallback PNG...", flush=True)
-                render_png(playwright, data_path, theme, primary_w, primary_h, args.png_dpr, 0.0, png, layout_override)
+                render_png(
+                    playwright,
+                    data_path,
+                    theme,
+                    primary_w,
+                    primary_h,
+                    args.png_dpr,
+                    0.0,
+                    png,
+                    layout_override,
+                )
 
     print("Done.", flush=True)
 

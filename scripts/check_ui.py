@@ -6,6 +6,7 @@ Scans a consumer site directory and reports:
   2. Arbitrary border-radius > 8px (except 50% / 9999px circles)
   3. Meta-leakage strings from design sessions (e.g. 'Sans rivage', 'M3 85%', 'pi-ui v', 'site épuré')
 """
+
 from __future__ import annotations
 
 import re
@@ -13,9 +14,23 @@ import sys
 from pathlib import Path
 
 FORBIDDEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("AI purple/indigo class", re.compile(r"\b(?:bg|text|border|from|to|via)-(?:indigo|purple|violet|fuchsia|pink)-\d+")),
-    ("Meta-leakage string", re.compile(r"\b(?:M3\s*85%|Sans\s+rivage|Rivage\s+(?:Net|Fondu)|pi-ui\s*v\d|synchronisation\s+HITL|site\s+[ée]pur[ée])\b", re.IGNORECASE)),
-    ("Excessive border-radius (>8px)", re.compile(r"border-radius\s*:\s*(?:[1-9]\d|[9])px")),
+    (
+        "AI purple/indigo class",
+        re.compile(
+            r"\b(?:bg|text|border|from|to|via)-(?:indigo|purple|violet|fuchsia|pink)-\d+"
+        ),
+    ),
+    (
+        "Meta-leakage string",
+        re.compile(
+            r"\b(?:M3\s*85%|Sans\s+rivage|Rivage\s+(?:Net|Fondu)|pi-ui\s*v\d|synchronisation\s+HITL|site\s+[ée]pur[ée])\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "Excessive border-radius (>8px)",
+        re.compile(r"border-radius\s*:\s*(?:[1-9]\d|[9])px"),
+    ),
     ("Forbidden em-dash (use '-' instead)", re.compile(r"\u2014")),
 ]
 
@@ -34,7 +49,9 @@ def scan(root: Path) -> list[str]:
         for idx, line in enumerate(text.splitlines(), 1):
             for label, pat in FORBIDDEN_PATTERNS:
                 if pat.search(line):
-                    issues.append(f"{path.relative_to(root)}:{idx}: [{label}] {line.strip()[:100]}")
+                    issues.append(
+                        f"{path.relative_to(root)}:{idx}: [{label}] {line.strip()[:100]}"
+                    )
     return issues
 
 

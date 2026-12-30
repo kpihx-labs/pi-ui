@@ -8,6 +8,7 @@ Usage:
 The brand directory is consumer-owned and holds `logos/*.svg`, `exports/logos/`,
 and `exports/banners/`. The engine itself ships no personal brand assets.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -61,7 +62,9 @@ def export_banners(brand_dir: Path, studio_url: str) -> None:
     from playwright.sync_api import sync_playwright  # type: ignore
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path="/usr/bin/microsoft-edge", headless=True)
+        browser = p.chromium.launch(
+            executable_path="/usr/bin/microsoft-edge", headless=True
+        )
         page = browser.new_page(viewport={"width": 1280, "height": 900})
         page.goto(studio_url, wait_until="networkidle")
         page.wait_for_timeout(800)
@@ -69,7 +72,9 @@ def export_banners(brand_dir: Path, studio_url: str) -> None:
         for key, filename in PRESETS:
             page.click(f'button[data-preset="{key}"]')
             page.wait_for_timeout(500)
-            data_url = page.evaluate('() => document.getElementById("banner-canvas").toDataURL("image/png")')
+            data_url = page.evaluate(
+                '() => document.getElementById("banner-canvas").toDataURL("image/png")'
+            )
             b64 = data_url.split(",", 1)[1]
             out_file = out_banners / filename
             out_file.write_bytes(base64.b64decode(b64))
@@ -79,8 +84,15 @@ def export_banners(brand_dir: Path, studio_url: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Export pi-ui logos and banners from a brand directory")
-    parser.add_argument("--brand-dir", type=Path, required=True, help="Directory holding logos/ and exports/")
+    parser = argparse.ArgumentParser(
+        description="Export pi-ui logos and banners from a brand directory"
+    )
+    parser.add_argument(
+        "--brand-dir",
+        type=Path,
+        required=True,
+        help="Directory holding logos/ and exports/",
+    )
     parser.add_argument(
         "--studio-url",
         default="http://127.0.0.1:8089/banners/studio.html",
