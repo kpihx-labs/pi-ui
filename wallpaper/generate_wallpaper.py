@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Sovereign agnostic pi-mosaic video wallpaper generator (V2).
 
-Auto-discovers every SVG in ~/.config/k-ui-wallpaper/logos/ (or --logos-dir),
-reads personal preferences from ~/.config/k-ui-wallpaper/config.json (or
+Auto-discovers every SVG in the logos_dir declared in wallpaper/configs/config.json
+(or --logos-dir), reads preferences from wallpaper/configs/config.json (or
 --config), and renders a seamless M1 Orthogonal Flux 60/30fps MP4 loop plus
 high-resolution PNG fallbacks via Playwright/Chromium + ffmpeg.
 
-The git repo contains ZERO personal data: all words, watermark and logo files
-live in the user config directory.
+All configs and logos live inside the pi-ui repo under wallpaper/configs/ and
+logos/. No ~/.config/k-ui-wallpaper/ or ~/.config/pi-ui/ directory is used.
 
 Usage:
   uv run --no-project --with playwright python3 wallpaper/generate_wallpaper.py
@@ -28,8 +28,8 @@ import time
 from pathlib import Path
 
 WALLPAPER_DIR = Path(__file__).resolve().parent
-DEFAULT_CONFIG_DIR = Path.home() / ".config" / "k-ui-wallpaper"
-DEFAULT_OUT_DIR = Path.home() / ".local" / "share" / "backgrounds" / "k-ui-pi"
+DEFAULT_CONFIG_DIR = WALLPAPER_DIR / "configs"
+DEFAULT_OUT_DIR = Path.home() / ".local" / "share" / "backgrounds" / "pi-ui"
 RENDER_HTML = WALLPAPER_DIR / "render.html"
 
 COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
@@ -432,9 +432,16 @@ def main() -> None:
         layout_override["safe_zone_y"] = parts
 
     config_path = args.config or (args.config_dir / "config.json")
-    logos_dir = args.logos_dir or (args.config_dir / "logos")
     config = load_config(config_path)
     config["_config_dir"] = str(config_path.parent)
+    if args.logos_dir:
+        logos_dir = Path(args.logos_dir)
+    elif config.get("logos_dir"):
+        logos_dir = Path(str(config["logos_dir"]))
+    else:
+        logos_dir = args.config_dir / "logos"
+    if not logos_dir.is_absolute():
+        logos_dir = (config_path.parent / logos_dir).resolve()
     svgs = discover_svgs(logos_dir)
     print(f"Discovered {len(svgs)} SVG files in {logos_dir}", flush=True)
     motifs, watermark, hold_s, morph_s, data_path = build_motifs(
@@ -447,7 +454,7 @@ def main() -> None:
           f"{sum(1 for m in motifs if m['id'] == 'svg-interleave')} heartbeat interleave), "
           f"hold={hold_s}s morph={morph_s}s cycle={cycle_s}s, watermark={'set' if watermark else 'empty'}, "
           f"layout={json.dumps(layout_override)}", flush=True)
-    print(f"User data (outside git): {data_path}", flush=True)
+    print(f"Compiled motif data: {data_path}", flush=True)
 
     from playwright.sync_api import sync_playwright
 

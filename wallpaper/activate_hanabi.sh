@@ -4,10 +4,10 @@
 set -euo pipefail
 
 WALLPAPER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OUT_DIR="${1:-$HOME/.local/share/backgrounds/k-ui-pi}"
-SRC_DIR="$HOME/.local/share/k-ui-wallpaper/hanabi-src"
+OUT_DIR="${1:-$HOME/.local/share/backgrounds/pi-ui}"
+SRC_DIR="$HOME/.local/share/pi-ui/hanabi-src"
 UUID="hanabi-extension@jeffshee.github.io"
-UNIT_NAME="kui-wallpaper-sync.service"
+UNIT_NAME="pi-ui-wallpaper-sync.service"
 
 echo "[1/4] Checking user-level build dependencies..."
 for tool in git meson ninja node npm gnome-extensions gsettings; do
@@ -64,4 +64,4 @@ systemctl --user enable --now "$UNIT_NAME"
 echo
 echo "Done. On Wayland, a freshly installed GNOME Shell extension activates after logout/login."
 echo "To preview without logout: gnome-extensions prefs '$UUID' and pick a video manually."
-echo "Auto-pause on maximize is set via pause-on-maximize-or-fullscreen=1."
+echo "Auto-pause on maximize is off via pause-on-maximize-or-fullscreen=0."

@@ -2,11 +2,11 @@
 
 Agnostic, offline, 100% SVG-driven dynamic wallpaper generator for Ubuntu GNOME Wayland.
 
-**Zero PII in git.** All personal preferences (logo drop-in folder, pi words, watermark, timing) live exclusively in `~/.config/k-ui-wallpaper/`. The repository ships code and tokens only.
+**Everything in pi-ui code.** All wallpaper preferences (logo folder, pi words, watermark, timing) live in `wallpaper/configs/` and point to `logos/` via `"logos_dir": "../../logos"`. Zero `~/.config/k-ui-wallpaper/` or `~/.config/pi-ui/` directory is used.
 
 ## V2 Design
 
-- **Auto-discovery**: every `*.svg` in `~/.config/k-ui-wallpaper/logos/` (or `--logos-dir`) is scanned at runtime. No hardcoded motif list.
+- **Auto-discovery**: every `*.svg` in `logos/` (resolved from `wallpaper/configs/config.json` `logos_dir`, or `--logos-dir`) is scanned at runtime. No hardcoded motif list.
 - **Stroke auto-thickening (6px)**: during rasterization, every SVG stroke is normalized to at least `6px` at a 100px reference width (`--min-stroke 6 --stroke-ref 100`), and fills/opacities are forced to full white so every logo and map is instantly recognizable in `π`.
 - **Uniform opacity**: every visible `π` glyph has weight `w = 1.0` (zero shimmer, zero faint glyphs) at the exact subtle site levels: D1 Obsidienne `rgba(224, 224, 228, 0.25)`, L1 Brume `rgba(66, 138, 176, 0.42)`; watermark `0.20` / `0.32`.
 - **15px orthogonal grid**: single centered emblem with generous negative space, no full-screen tapestry, no text inside SVGs.
@@ -27,14 +27,15 @@ Agnostic, offline, 100% SVG-driven dynamic wallpaper generator for Ubuntu GNOME 
 | `sync_scheme.py` | Watches `org.gnome.desktop.interface color-scheme` and switches D1/L1 live video + static PNG. |
 | `activate_hanabi.sh` | User-level Hanabi install, enable, auto-pause and systemd user service setup. |
 
-## User configuration (outside git)
+## Wallpaper configuration (inside pi-ui)
 
-`~/.config/k-ui-wallpaper/logos/` is a drop-in folder: drop any `*.svg` there and re-run the generator.
+`logos/` is the drop-in folder: drop any `*.svg` there and re-run the generator.
 
-`~/.config/k-ui-wallpaper/config.json`:
+`wallpaper/configs/config.json` (plus `config-mobile.json` and `config-mobile-lock15.json`):
 
 ```json
 {
+  "logos_dir": "../../logos",
   "watermark": "<signature rendered in pi glyphs>",
   "hold_s": 5.0,
   "morph_s": 1.5,
@@ -44,7 +45,7 @@ Agnostic, offline, 100% SVG-driven dynamic wallpaper generator for Ubuntu GNOME 
 }
 ```
 
-The compiled motif data is written to `~/.config/k-ui-wallpaper/motifs.data.js` (never to the git repo).
+The compiled motif data is written to `wallpaper/configs/motifs.data.js` (gitignored).
 
 ## Generate
 
@@ -57,8 +58,8 @@ Options:
 
 ```bash
 uv run --no-project --with playwright python3 wallpaper/generate_wallpaper.py \
-  --logos-dir "$HOME/.config/k-ui-wallpaper/logos" \
-  --config "$HOME/.config/k-ui-wallpaper/config.json" \
+  --logos-dir "$HOME/Labs/KpihX-Labs/pi-ui/logos" \
+  --config "$HOME/Labs/KpihX-Labs/pi-ui/wallpaper/configs/config.json" \
   --fps 30 --crf 16 --min-stroke 6 --frame-format jpeg --jpeg-quality 0.98
 ```
 
@@ -68,7 +69,7 @@ Visual control of all 21 motifs:
 uv run --no-project --with playwright --with pillow python3 wallpaper/generate_wallpaper.py --control-sheet
 ```
 
-Outputs in `~/.local/share/backgrounds/k-ui-pi/`:
+Outputs in `~/.local/share/backgrounds/pi-ui/`:
 
 - `kui-logos-dark.mp4`, `kui-logos-light.mp4` - 1920x1200, 30fps, H.264/yuv420p, seamless loops.
 - `kui-logos-dark-1920x1080.mp4`, `kui-logos-light-1920x1080.mp4` - 1920x1080 variants for 16:9 displays.
@@ -78,7 +79,7 @@ Outputs in `~/.local/share/backgrounds/k-ui-pi/`:
 
 ## Activate 60fps / 30fps video wallpaper on Ubuntu GNOME Wayland (no sudo)
 
-Verified on GNOME Shell 50.1 / Wayland. **Hanabi** (`hanabi-extension@jeffshee.github.io`, `main` branch) targets GNOME 50+, Wayland only, and installs entirely in `~/.local/share/gnome-shell/extensions/`. Build tools (`git`, `meson`, `ninja`, `node`, `npm`) and `gstreamer1.0-gtk4` provide `gtk4paintablesink`, so **no sudo is required**.
+Verified on GNOME Shell 50.1 / Wayland. **Hanabi** (`hanabi-extension@jeffshee.github.io`, `main` branch) targets GNOME 50+, Wayland only, and installs entirely in `~/.local/share/gnome-shell/extensions/hanabi-extension@jeffshee.github.io`. Build tools (`git`, `meson`, `ninja`, `node`, `npm`) and `gstreamer1.0-gtk4` provide `gtk4paintablesink`, so **no sudo is required**. Hanabi source lives in `~/.local/share/pi-ui/hanabi-src`.
 
 ```bash
 bash wallpaper/activate_hanabi.sh
@@ -87,19 +88,20 @@ bash wallpaper/activate_hanabi.sh
 It configures:
 
 ```bash
-gsettings set io.github.jeffshee.hanabi-extension video-path "$HOME/.local/share/backgrounds/k-ui-pi/kui-logos-dark.mp4"
-gsettings set io.github.jeffshee.hanabi-extension pause-on-maximize-or-fullscreen 1
+gsettings set io.github.jeffshee.hanabi-extension video-path "$HOME/.local/share/backgrounds/pi-ui/kui-logos-dark.mp4"
+gsettings set io.github.jeffshee.hanabi-extension content-fit 2
+gsettings set io.github.jeffshee.hanabi-extension pause-on-maximize-or-fullscreen 0
 gsettings set io.github.jeffshee.hanabi-extension mute true
-gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/k-ui-pi/kui-logos-light.png"
-gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/k-ui-pi/kui-logos-dark.png"
+gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/pi-ui/kui-logos-light.png"
+gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/pi-ui/kui-logos-dark.png"
 ```
 
 Notes:
 
 - On Wayland, a freshly installed GNOME Shell extension activates after **logout / login** (`gnome-extensions enable` cannot reload the running Shell).
-- `pause-on-maximize-or-fullscreen=1` pauses playback on maximized/fullscreen windows (native Wayland auto-pause module).
+- `content-fit=2` uses Cover scaling, and `pause-on-maximize-or-fullscreen=0` keeps the video visible when windows are maximized.
 - `sync_scheme.py` monitors `org.gnome.desktop.interface color-scheme`: `prefer-dark` selects D1 Obsidienne video, `default` selects L1 Brume video, and both static PNG slots stay aligned.
-- `activate_hanabi.sh` installs a **user** systemd unit (`~/.config/systemd/user/kui-wallpaper-sync.service`). No system-level service and no sudo.
+- `activate_hanabi.sh` installs a **user** systemd unit (`~/.config/systemd/user/pi-ui-wallpaper-sync.service`). No system-level service and no sudo.
 
 Alternative (user Flatpak, no sudo):
 
@@ -120,20 +122,14 @@ sudo apt install libgtk-4-media-gstreamer
 
 ## Android live wallpaper (agnostic, no third-party dependencies)
 
-`android/` contains a minimal `com.kui.wallpaper` Android Live Wallpaper service (`KuiWallpaperService`) and launcher (`MainActivity`). It plays a silent looping MP4 with `VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING`, pauses when hidden, and reads from `getExternalFilesDir(null)/wallpaper.mp4` first (no storage permission needed), then falls back to `/sdcard/DCIM/K-UI-Wallpapers/kui-mobile-dark.mp4`. Updating the video requires only pushing a new MP4, no APK rebuild.
-
-```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-export ANDROID_HOME="$HOME/.local/share/android-sdk"
-(cd wallpaper/android && ./gradlew assembleDebug assembleRelease --offline)
-```
+The `android/` submodule builds the `com.piui.app` APK with `PiUiWallpaperService` and `MainActivity`. It plays a silent looping MP4 with `VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING`, pauses when hidden, and reads `wallpaper-dark.mp4` / `wallpaper-light.mp4` from `getExternalFilesDir(null)` first (no storage permission needed), then `/sdcard/DCIM/Pi-UI-Wallpapers/`. Updating the video requires only replacing an MP4, no APK rebuild.
 
 ## Verify
 
 ```bash
 ffprobe -v error -select_streams v:0 \
   -show_entries stream=codec_name,width,height,pix_fmt,r_frame_rate,nb_frames,duration \
-  -of default=noprint_wrappers=1 "$HOME/.local/share/backgrounds/k-ui-pi/kui-logos-dark.mp4"
+  -of default=noprint_wrappers=1 "$HOME/.local/share/backgrounds/pi-ui/kui-logos-dark.mp4"
 
 python3 scripts/check_ui.py wallpaper
 ```

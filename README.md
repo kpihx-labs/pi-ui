@@ -16,7 +16,7 @@ Live studio: https://ui.kpihx-labs.com
 - `banners/studio.html`: Standalone HTML5 canvas studio for agnostic project, lab, and brand banners.
 - `scripts/check_ui.py`: Anti-drift and typography guardrail CLI.
 - `scripts/export_assets.py`: Exports 2-token SVG logos and studio banners from a brand directory (`--brand-dir`).
-- `wallpaper/`: GNOME Hanabi and Android `com.kui.wallpaper` live wallpaper generators and sync.
+- `wallpaper/`: GNOME Hanabi and Android `com.piui.app` live wallpaper generators and sync.
 
 ## Usage
 

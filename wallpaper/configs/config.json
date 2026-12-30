@@ -1,0 +1,9 @@
+{
+  "logos_dir": "../../logos",
+  "watermark": "KπX",
+  "hold_s": 5.0,
+  "morph_s": 1.5,
+  "words": ["KπX", "KπX-Labs", "Fluid", "TechSkills", "ScienCurious", "HypeHorizon", "Explore"],
+  "interleave_svg": "pi.svg",
+  "interleave_every": 3
+}

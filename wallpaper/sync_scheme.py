@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DEFAULT_OUT = Path.home() / ".local" / "share" / "backgrounds" / "k-ui-pi"
+DEFAULT_OUT = Path.home() / ".local" / "share" / "backgrounds" / "pi-ui"
 HANABI_SCHEMA = "io.github.jeffshee.hanabi-extension"
 
 

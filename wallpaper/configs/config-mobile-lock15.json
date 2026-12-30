@@ -1,0 +1,21 @@
+{
+  "logos_dir": "../../logos",
+  "watermark": "KπX",
+  "hold_s": 1.8,
+  "morph_s": 1.1,
+  "max_duration_s": 14.8,
+  "words": ["Fluid"],
+  "interleave_svg": "pi.svg",
+  "interleave_every": 0,
+  "sequence": ["pi.svg", "kpihx.svg", "africa.svg", "cameroon.svg", "fluid.svg"],
+  "layout": {
+    "motif_center_y_pct": 50,
+    "motif_box_w_pct": 86,
+    "motif_box_h_pct": 36,
+    "safe_zone_y": [30, 70],
+    "watermark_pos": "bottom-center",
+    "watermark_y_pct": 86.5,
+    "pi_alpha_scale": 2.05,
+    "watermark_alpha_scale": 2.15
+  }
+}
