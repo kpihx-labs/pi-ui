@@ -1,58 +1,13 @@
-import { initPiField, setPiSpec, setPiCycle, resumePiField } from "./pi-field.js";
-import { initPiTransitions } from "./pi-transition.js";
-import { mountTokens } from "./tokens.js";
-import { mountLogos } from "./logos.js";
-import { mountBanners } from "./banners.js";
-import { mountLabo } from "./labo.js";
-import { mountIcones } from "./icones.js";
+import { isDark, registerPreviewTransition } from "./core.js?v=4";
+import { initPiField, setPiSpec, setPiCycle, resumePiField } from "./pi-field.js?v=4";
+import { initPiTransitions } from "./pi-transition.js?v=4";
+import { mountTokens } from "./tokens.js?v=4";
+import { mountLogos } from "./logos.js?v=4";
+import { mountBanners } from "./banners.js?v=4";
+import { mountLabo } from "./labo.js?v=4";
+import { mountIcones } from "./icones.js?v=4";
 
 const html = document.documentElement;
-const toastEl = document.createElement("div");
-toastEl.className = "toast";
-document.body.appendChild(toastEl);
-let toastTimer = 0;
-
-export function toast(message) {
-  toastEl.textContent = message;
-  toastEl.classList.add("show");
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toastEl.classList.remove("show"), 1800);
-}
-
-export async function copyText(text, message = "Copied") {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    ta.remove();
-  }
-  toast(message);
-}
-
-export function downloadDataUrl(dataUrl, filename) {
-  if (typeof window.PiUiNative !== "undefined" && typeof window.PiUiNative.saveBase64File === "function") {
-    try {
-      window.PiUiNative.saveBase64File(dataUrl, filename);
-      return;
-    } catch {}
-  }
-  const a = document.createElement("a");
-  a.href = dataUrl;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
-export function isDark() {
-  return html.dataset.theme !== "light";
-}
 
 const SUN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
 const MOON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>';
@@ -137,10 +92,6 @@ function applyTabDom(name) {
 
 let piTrans = null;
 
-export function previewPiTransition(spec) {
-  piTrans?.trigger(spec || "shape:pi", () => {});
-}
-
 function activate(name, animate = true) {
   if (!panels.some((p) => p.dataset.panel === name)) name = "tokens";
   const cfg = TAB_PI_CYCLES[name] || TAB_PI_CYCLES.tokens;
@@ -205,6 +156,17 @@ piTrans = initPiTransitions({
   morphMs: 1150,
   fadeTargets: "main, .k-header, .k-footer",
   canvasSelector: "#pi-backdrop",
+});
+registerPreviewTransition((spec) => piTrans?.trigger(spec, () => {}));
+
+document.addEventListener("click", (e) => {
+  const card = e.target.closest("a[data-demo-card]");
+  if (!card) return;
+  const targetTab = (card.getAttribute("href") || "").replace("#", "");
+  if (panels.some((p) => p.dataset.panel === targetTab)) {
+    e.preventDefault();
+    activate(targetTab, true);
+  }
 });
 
 applyTabDom(initialTab);

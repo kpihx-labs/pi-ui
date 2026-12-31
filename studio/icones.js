@@ -1,4 +1,4 @@
-import { copyText, isDark, toast } from "./studio.js";
+import { copyText, isDark, toast } from "./core.js?v=4";
 
 const APK_URL = "exports/pi-ui.apk";
 const REPO_ANDROID_URL = "https://github.com/kpihx-labs/pi-ui-android";

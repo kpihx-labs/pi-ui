@@ -1,4 +1,4 @@
-import { isDark, previewPiTransition } from "./studio.js";
+import { isDark, previewPiTransition } from "./core.js?v=4";
 
 const SANDBOX_MOTIFS = [
   ["shape:pi", "π"],

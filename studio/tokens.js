@@ -1,4 +1,4 @@
-import { copyText, isDark } from "./studio.js";
+import { copyText, isDark } from "./core.js?v=4";
 
 const PALETTES = {
   dark: [

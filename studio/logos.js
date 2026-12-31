@@ -1,4 +1,4 @@
-import { copyText, downloadDataUrl, isDark, toast } from "./studio.js";
+import { copyText, downloadDataUrl, isDark, toast } from "./core.js?v=4";
 
 const LOGOS = [
   ["pi-ui", "π-ui"],

@@ -1,5 +1,5 @@
-import { downloadDataUrl, isDark, toast } from "./studio.js";
-import { resumePiField, setPiSpec } from "./pi-field.js";
+import { downloadDataUrl, isDark, toast } from "./core.js?v=4";
+import { resumePiField, setPiSpec } from "./pi-field.js?v=4";
 
 const FORMATS = {
   "1584x396": "LinkedIn · 1584 x 396",
