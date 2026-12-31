@@ -75,9 +75,7 @@ def grain_pattern(
         f'<pattern id="{pattern_id}" width="{f(tile)}" height="{f(tile)}" patternUnits="userSpaceOnUse">'
         f'<image href="{uri}" width="{f(tile)}" height="{f(tile)}"/></pattern>'
     )
-    overlay = (
-        f'<rect width="{f(width)}" height="{f(height)}" fill="url(#{pattern_id})" opacity="{f(opacity)}"/>'
-    )
+    overlay = f'<rect width="{f(width)}" height="{f(height)}" fill="url(#{pattern_id})" opacity="{f(opacity)}"/>'
     return defs, overlay
 
 
@@ -92,7 +90,8 @@ def radial_gradient(
 ) -> str:
     units = ' gradientUnits="userSpaceOnUse"' if user_space else ""
     body = "".join(
-        f'<stop offset="{f(o)}" stop-color="{c}" stop-opacity="{f(a)}"/>' for o, c, a in stops
+        f'<stop offset="{f(o)}" stop-color="{c}" stop-opacity="{f(a)}"/>'
+        for o, c, a in stops
     )
     return f'<radialGradient id="{gid}" cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}"{units}>{body}</radialGradient>'
 
@@ -188,10 +187,12 @@ def logo_slot(
         extra = ""
     else:
         outer = radius + 9
-        under = f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(outer)}" fill="url(#{plate_id})"/>'
+        under = (
+            f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(outer)}" fill="url(#{plate_id})"/>'
+        )
         extra = f"<defs>{plate_gradient(plate_id, x, y, outer, plate, strength=plate_strength)}</defs>"
     return (
-        f"{extra}<defs><clipPath id=\"{clip_id}\">"
+        f'{extra}<defs><clipPath id="{clip_id}">'
         f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(radius - 2)}"/></clipPath></defs>'
         f"{under}"
         f'<image href="{uri}" x="{f(x - lw / 2)}" y="{f(y - lh / 2)}" '
@@ -226,7 +227,11 @@ def render_scales(
         suffix = "" if scale == 1 else f"@{scale}x"
         dest = out_dir / f"{stem}{suffix}.png"
         dest.write_bytes(
-            bytes(resvg_py.svg_to_bytes(svg_string=svg, width=width * scale, height=height * scale))
+            bytes(
+                resvg_py.svg_to_bytes(
+                    svg_string=svg, width=width * scale, height=height * scale
+                )
+            )
         )
         written.append(dest)
     return written
@@ -250,7 +255,10 @@ def contact_sheet(
     rows = (len(images) + columns - 1) // columns
     sheet = Image.new(
         "RGB",
-        (columns * tw + (columns + 1) * gap, rows * (th + label_height) + (rows + 1) * gap),
+        (
+            columns * tw + (columns + 1) * gap,
+            rows * (th + label_height) + (rows + 1) * gap,
+        ),
         bg,
     )
     draw = ImageDraw.Draw(sheet)

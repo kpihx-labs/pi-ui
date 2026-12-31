@@ -32,13 +32,23 @@ def svg_size(svg: str) -> tuple[int, int]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="An .svg file or a directory of .svg files")
-    parser.add_argument("--out", type=Path, default=None, help="Output directory (default: source dir)")
+    parser.add_argument(
+        "source", type=Path, help="An .svg file or a directory of .svg files"
+    )
+    parser.add_argument(
+        "--out", type=Path, default=None, help="Output directory (default: source dir)"
+    )
     parser.add_argument("--width", type=int, default=None, help="Override 1x width")
     parser.add_argument("--height", type=int, default=None, help="Override 1x height")
-    parser.add_argument("--scales", default="1,2", help="Comma-separated scales (default: 1,2)")
-    parser.add_argument("--sheet", default=None, help="Write a contact sheet with this filename")
-    parser.add_argument("--columns", type=int, default=2, help="Contact sheet columns (default: 2)")
+    parser.add_argument(
+        "--scales", default="1,2", help="Comma-separated scales (default: 1,2)"
+    )
+    parser.add_argument(
+        "--sheet", default=None, help="Write a contact sheet with this filename"
+    )
+    parser.add_argument(
+        "--columns", type=int, default=2, help="Contact sheet columns (default: 2)"
+    )
     args = parser.parse_args()
 
     svgs = sorted(args.source.glob("*.svg")) if args.source.is_dir() else [args.source]
@@ -54,7 +64,9 @@ def main() -> int:
         width = args.width or svg_size(svg)[0]
         height = args.height or svg_size(svg)[1]
         try:
-            written = render_scales(svg, out_dir, svg_path.stem, width=width, height=height, scales=scales)
+            written = render_scales(
+                svg, out_dir, svg_path.stem, width=width, height=height, scales=scales
+            )
         except RuntimeError as exc:
             print(str(exc), file=sys.stderr)
             return 2

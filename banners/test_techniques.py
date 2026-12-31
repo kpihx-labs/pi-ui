@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from techniques import (  # noqa: E402
+from techniques import (
     _grain_tile_uri,
     contact_sheet,
     grain_pattern,
@@ -39,8 +39,12 @@ class BannerTechniquesTest(unittest.TestCase):
             missing = Path(tmp) / "absent.png"
             self.assertEqual(logo_slot(missing, 50, 50, 30), "")
             mark = Path(tmp) / "mark.svg"
-            mark.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"></svg>')
-            svg = logo_slot(mark, 50, 50, 30, plate="#DDEEFF", plate_id="p", clip_id="c")
+            mark.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"></svg>'
+            )
+            svg = logo_slot(
+                mark, 50, 50, 30, plate="#DDEEFF", plate_id="p", clip_id="c"
+            )
             self.assertIn('fill="url(#p)"', svg)
             self.assertIn('clip-path="url(#c)"', svg)
 
@@ -54,7 +58,9 @@ class BannerTechniquesTest(unittest.TestCase):
 
                 Image.new("RGB", (120, 30), "#112233").save(p)
                 pngs.append(p)
-            out = contact_sheet(pngs, root / "sheet.png", tile=(120, 30), label_height=20, gap=4)
+            out = contact_sheet(
+                pngs, root / "sheet.png", tile=(120, 30), label_height=20, gap=4
+            )
             self.assertTrue(out.is_file())
             with Image.open(out) as im:
                 self.assertGreater(im.width, 120)
@@ -65,9 +71,8 @@ class BannerTechniquesTest(unittest.TestCase):
         try:
             import resvg_py  # noqa: F401
         except ImportError:
-            with self.assertRaises(RuntimeError):
-                with tempfile.TemporaryDirectory() as tmp:
-                    render_scales(svg, Path(tmp), "sample", width=80, height=20)
+            with self.assertRaises(RuntimeError), tempfile.TemporaryDirectory() as tmp:
+                render_scales(svg, Path(tmp), "sample", width=80, height=20)
             return
         with tempfile.TemporaryDirectory() as tmp:
             written = render_scales(svg, Path(tmp), "sample", width=80, height=20)
