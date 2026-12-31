@@ -15,8 +15,19 @@ Live studio: https://ui.kpihx-labs.com
 - `pi/pi-field.ts`, `pi/pi_art.py`, `pi/pi-catalog.json`, `pi/shapes/*.svg`: Scale-invariant orthogonal `π` canvas engine + cross-language banner catalog + image-to-`π` compiler. Includes `cameroon.svg` and `kpihx-hood.svg`.
 - `banners/studio.html`: Standalone HTML5 canvas studio for agnostic project, lab, and brand banners.
 - `scripts/check_ui.py`: Anti-drift and typography guardrail CLI.
+- `templates/login.html`: Canonical standalone OS-first theme bootstrap and sun/moon toggle.
 - `scripts/export_assets.py`: Exports 2-token SVG logos and studio banners from a brand directory (`--brand-dir`).
 - `wallpaper/`: GNOME Hanabi and Android `com.piui.app` live wallpaper generators and sync.
+
+## Theme policy (OS-first, GRAVE)
+
+Every π-ui site follows one locked theme rule:
+
+1. Default to the user's OS color scheme via `window.matchMedia('(prefers-color-scheme: dark)')`: `dark` when it matches, `light` otherwise. No geolocation, no clock, no sunrise/sunset calculation (Ubuntu, Android and Windows handle that natively).
+2. Listen live to `prefers-color-scheme` `change` events **only while no manual override is saved** in `localStorage('pi-ui-theme')`.
+3. Clicking the sun/moon toggle persists the manual choice in `localStorage('pi-ui-theme')` (`'dark'` or `'light'`), which takes priority over OS changes.
+
+Canonical implementations: `studio/studio.js` and `templates/login.html` (`readSaved() || osTheme()` before first paint, `persist = true` only on toggle clicks). Server-side `data-theme` is a pre-hydration fallback only.
 
 ## Usage
 
