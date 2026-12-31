@@ -100,6 +100,11 @@ export function setPiSpec(raw) {
 }
 
 /** Release a programmatic lock and resume the autonomous logo cycle. */
+export function setPiCycle(cycleRaw, defaultRaw) {
+  if (!activeController || typeof activeController.updateCycle !== "function") return;
+  activeController.updateCycle(cycleRaw, defaultRaw);
+}
+
 export function resumePiField() {
   if (!activeController) return;
   activeController.programmaticLock = false;
@@ -396,12 +401,36 @@ export function initPiField(options) {
     const now = performance.now();
     const alive = particles.filter((p) => p.role !== "retire");
 
-    if (alive.length === 0 || reducedMotion) {
+    if (reducedMotion) {
       particles = targets.map((t) => makeParticle(t.x, t.y, t.x, t.y, 1, 1, 0, 0, "keep"));
       morphStart = now;
       morphDur = 1350;
-      crownSettleAt = spec.type === "crown" && crownStyle === "A" ? (reducedMotion ? 0 : now + 600) : 0;
-      if (reducedMotion) drawFrame(0);
+      crownSettleAt = 0;
+      drawFrame(0);
+      return;
+    }
+
+    if (alive.length === 0) {
+      // Conservation emergence: on first load, π particles fly in from the 4 screen corners like a puzzle
+      const corners = [
+        [-36, -36],
+        [W + 36, -36],
+        [-36, H + 36],
+        [W + 36, H + 36],
+      ];
+      particles = targets.map((t, i) => {
+        const cIdx = (t.x >= W * 0.5 ? 1 : 0) + (t.y >= H * 0.5 ? 2 : 0);
+        const [cx, cy] = corners[cIdx];
+        const jx = (hash2d(i, 31) - 0.5) * 140;
+        const jy = (hash2d(i, 67) - 0.5) * 140;
+        const dist = Math.hypot(t.x - cx, t.y - cy);
+        const curl = (i % 2 === 0 ? 1 : -1) * Math.min(95, dist * 0.18);
+        const delay = Math.min(340, (dist / Math.max(W, H, 1)) * 220 + (i % 9) * 16);
+        return makeParticle(cx + jx, cy + jy, t.x, t.y, 0, 1, curl, delay, "keep");
+      });
+      morphStart = now;
+      morphDur = 1250;
+      crownSettleAt = spec.type === "crown" && crownStyle === "A" ? now + morphDur + 220 : 0;
       return;
     }
 
@@ -715,8 +744,63 @@ export function initPiField(options) {
     void morphTo(currentSpec);
   }
 
+  function bindSections() {
+    if (io) {
+      io.disconnect();
+      io = null;
+    }
+    const secs = Array.from(document.querySelectorAll("[data-pi-section]"));
+    if (secs.length > 0 && "IntersectionObserver" in window) {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (isLocked()) return;
+          for (const entry of entries) {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.45) {
+              const raw = entry.target.dataset.piSection;
+              if (raw) setSpec(parseSpec(raw));
+            }
+          }
+        },
+        { threshold: [0.45] }
+      );
+      secs.forEach((s) => io.observe(s));
+    }
+  }
+
+  function updateCycle(cycleRaw, defaultRaw) {
+    hoverEl = null;
+    focusEl = null;
+    releaseFrame();
+    const parsed = (cycleRaw || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map(parseSpec);
+    cycleList.length = 0;
+    if (parsed.length > 0) {
+      parsed.forEach((p) => cycleList.push(p));
+    }
+    seqIdx = 0;
+    if (defaultRaw) {
+      defaultSpec = parseSpec(defaultRaw);
+    }
+    bindSections();
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = 0;
+    }
+    if (!reducedMotion && cycleList.length > 1) {
+      timerId = window.setInterval(() => {
+        if (isLocked()) return;
+        seqIdx = (seqIdx + 1) % cycleList.length;
+        setSpec(cycleList[seqIdx]);
+      }, cycleMs);
+    }
+  }
+
   activeController = {
     setSpec,
+    updateCycle,
     get programmaticLock() { return programmaticLock; },
     set programmaticLock(v) { programmaticLock = v; },
   };
