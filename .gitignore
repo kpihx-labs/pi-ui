@@ -8,3 +8,4 @@ preview-*.png
 .kotlin/
 **/build/
 local.properties
+.wrangler/
