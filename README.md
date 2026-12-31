@@ -14,6 +14,8 @@ Live studio: https://ui.kpihx-labs.com
 - `logos/` & `exports/`: Ten adaptive 2-token vector logos (`labs`, `kpihx`, `fluid`, `ai`, `find`, `homelab`, `sciencurious`, `techskills`, `hypehorizon`, `cloud`) plus dark/light PNG exports and platform banners.
 - `pi/pi-field.ts`, `pi/pi_art.py`, `pi/pi-catalog.json`, `pi/shapes/*.svg`: Scale-invariant orthogonal `π` canvas engine + cross-language banner catalog + image-to-`π` compiler. Includes `cameroon.svg` and `kpihx-hood.svg`.
 - `banners/studio.html`: Standalone HTML5 canvas studio for agnostic project, lab, and brand banners.
+- `banners/techniques.py`: Four generic banner techniques - cached seeded grain, alpha-dissolved logo plate, optional resvg 1x/@2x rasterisation, and contact sheet generator. Consumer-supplied assets only.
+- `banners/render.py`: Optional CLI to rasterise SVG banners at 1x/@2x via `resvg-py` and build a labelled contact sheet.
 - `scripts/check_ui.py`: Anti-drift and typography guardrail CLI.
 - `templates/login.html`: Canonical standalone OS-first theme bootstrap and sun/moon toggle.
 - `scripts/export_assets.py`: Exports 2-token SVG logos and studio banners from a brand directory (`--brand-dir`).
