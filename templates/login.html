@@ -205,18 +205,24 @@
       const btn = document.getElementById("theme-toggle");
       const SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
       const MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>';
-      function apply(t) {
+      const mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+      function readSaved() {
+        try {
+          const s = localStorage.getItem("pi-ui-theme");
+          return s === "light" || s === "dark" ? s : null;
+        } catch { return null; }
+      }
+      function osTheme() { return mq && !mq.matches ? "light" : "dark"; }
+      function apply(t, persist) {
         html.dataset.theme = t;
         btn.innerHTML = t === "dark" ? SUN : MOON;
-        try { localStorage.setItem("pi-ui-theme", t); } catch {}
+        if (persist) { try { localStorage.setItem("pi-ui-theme", t); } catch {} }
       }
-      let initial = "dark";
-      try {
-        const saved = localStorage.getItem("pi-ui-theme");
-        if (saved === "light" || saved === "dark") initial = saved;
-      } catch {}
-      apply(initial);
-      btn.addEventListener("click", () => apply(html.dataset.theme === "light" ? "dark" : "light"));
+      apply(readSaved() || osTheme(), false);
+      if (mq && mq.addEventListener) {
+        mq.addEventListener("change", () => { if (!readSaved()) apply(osTheme(), false); });
+      }
+      btn.addEventListener("click", () => apply(html.dataset.theme === "light" ? "dark" : "light", true));
     })();
   </script>
 </body>

@@ -57,17 +57,31 @@ const SUN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
 const MOON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>';
 
 const themeToggle = document.getElementById("theme-toggle");
-function applyTheme(theme) {
+const colorSchemeMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+function applyTheme(theme, persist = false) {
   html.dataset.theme = theme;
   themeToggle.innerHTML = theme === "dark" ? SUN_SVG : MOON_SVG;
-  try { localStorage.setItem("pi-ui-theme", theme); } catch {}
+  if (persist) {
+    try { localStorage.setItem("pi-ui-theme", theme); } catch {}
+  }
   window.dispatchEvent(new CustomEvent("pi-theme", { detail: theme }));
 }
-try {
-  const saved = localStorage.getItem("pi-ui-theme");
-  if (saved === "light" || saved === "dark") applyTheme(saved);
-} catch {}
-themeToggle.addEventListener("click", () => applyTheme(isDark() ? "light" : "dark"));
+function readSavedTheme() {
+  try {
+    const saved = localStorage.getItem("pi-ui-theme");
+    return saved === "light" || saved === "dark" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+const osTheme = () => (colorSchemeMq && !colorSchemeMq.matches ? "light" : "dark");
+applyTheme(readSavedTheme() || osTheme(), false);
+if (colorSchemeMq) {
+  const onOsChange = () => { if (!readSavedTheme()) applyTheme(osTheme(), false); };
+  if (colorSchemeMq.addEventListener) colorSchemeMq.addEventListener("change", onOsChange);
+  else if (colorSchemeMq.addListener) colorSchemeMq.addListener(onOsChange);
+}
+themeToggle.addEventListener("click", () => applyTheme(isDark() ? "light" : "dark", true));
 
 const tabs = Array.from(document.querySelectorAll(".studio-tab"));
 const drawerTabs = Array.from(document.querySelectorAll("#drawer-nav button"));
