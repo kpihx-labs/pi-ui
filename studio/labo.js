@@ -1,4 +1,6 @@
 import { isDark } from "./studio.js";
+import { setPiSpec, resumePiField } from "./pi-field.js";
+import { initPiTransitions } from "./pi-transition.js";
 
 const SANDBOX_MOTIFS = [
   ["shape:pi", "π"],
@@ -411,6 +413,7 @@ export function mountLabo() {
             <button type="button" data-crown-theme="light" class="${!isDark() ? "active" : ""}">Brume</button>
           </div>
           <button type="button" class="studio-btn" id="crown-replay">Replay</button>
+          <button type="button" class="studio-btn" id="labo-transition-demo" title="Preview 680ms π Morph-Reveal page transition">Preview π Transition</button>
         </div>
       </div>
       <div class="crown-compare">
@@ -507,6 +510,13 @@ export function mountLabo() {
       window.dispatchEvent(new CustomEvent("pi-theme", { detail: crownThemeOverride }));
     }
     crowns.forEach((c) => c.revealCrown());
+  });
+
+  const piTrans = initPiTransitions({ setSpec: setPiSpec, resumeSpec: resumePiField, durationMs: 680 });
+  root.querySelector("#labo-transition-demo").addEventListener("click", () => {
+    const activeBtn = motifSeg.querySelector("button.active");
+    const spec = activeBtn ? activeBtn.dataset.motif : "text:KπX";
+    piTrans?.trigger(spec, () => {});
   });
 
   root.querySelector("#crown-replay").addEventListener("click", () => {
