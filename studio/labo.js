@@ -1,6 +1,4 @@
-import { isDark } from "./studio.js";
-import { setPiSpec, resumePiField } from "./pi-field.js";
-import { initPiTransitions } from "./pi-transition.js";
+import { isDark, previewPiTransition } from "./studio.js";
 
 const SANDBOX_MOTIFS = [
   ["shape:pi", "π"],
@@ -512,11 +510,10 @@ export function mountLabo() {
     crowns.forEach((c) => c.revealCrown());
   });
 
-  const piTrans = initPiTransitions({ setSpec: setPiSpec, resumeSpec: resumePiField, durationMs: 680 });
   root.querySelector("#labo-transition-demo").addEventListener("click", () => {
     const activeBtn = motifSeg.querySelector("button.active");
     const spec = activeBtn ? activeBtn.dataset.motif : "text:KπX";
-    piTrans?.trigger(spec, () => {});
+    previewPiTransition(spec);
   });
 
   root.querySelector("#crown-replay").addEventListener("click", () => {

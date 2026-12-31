@@ -31,6 +31,7 @@ export function initPiTransitions({
 
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let busy = false;
+  let activeRun = 0;
 
   if (!document.getElementById("pi-transition-style")) {
     const style = document.createElement("style");
@@ -181,16 +182,20 @@ export function initPiTransitions({
       return;
     }
     busy = true;
+    const runId = ++activeRun;
     const htmlEl = document.documentElement;
     htmlEl.classList.add("pi-transition-leaving");
     window.setTimeout(() => {
+      if (runId !== activeRun) return;
       if (spec && typeof setSpec === "function") {
         try { setSpec(spec); } catch {}
       }
     }, 180);
     window.setTimeout(() => {
+      if (runId !== activeRun) return;
       onComplete?.();
       window.setTimeout(() => {
+        if (runId !== activeRun) return;
         htmlEl.classList.remove("pi-transition-leaving");
         if (typeof resumeSpec === "function") {
           try { resumeSpec(); } catch {}
@@ -198,6 +203,69 @@ export function initPiTransitions({
         busy = false;
       }, 280);
     }, Math.max(700, morphMs));
+  }
+
+  /**
+   * In-page view / tab switch using the exact same Lavoisier Conservation π transition:
+   * 1. Foreground dissolves isotropically 360° (opacity + blur), bringing the live π canvas forward.
+   * 2. Existing π particles morph continuously into the target view's first emblem (`spec`).
+   * 3. `onSwap()` swaps the active panel & updates the canvas cycle (`setCycle`) without touching <canvas>.
+   * 4. New view materializes isotropically 360° out of the π mist and continues its own cycle.
+   */
+  async function switchView({ spec, nextCycle, nextDefault, onSwap } = {}) {
+    if (reduced) {
+      onSwap?.();
+      if (nextCycle && typeof setCycle === "function") {
+        try { setCycle(nextCycle, nextDefault || spec || ""); } catch {}
+      }
+      if (spec && typeof setSpec === "function") {
+        try { setSpec(spec); } catch {}
+      }
+      if (typeof resumeSpec === "function") {
+        try { resumeSpec(); } catch {}
+      }
+      return;
+    }
+
+    const runId = ++activeRun;
+    busy = true;
+    const htmlEl = document.documentElement;
+    htmlEl.classList.remove("pi-transition-entering", "pi-transition-settled");
+    htmlEl.classList.add("pi-transition-leaving");
+
+    await new Promise((r) => window.setTimeout(r, 200));
+    if (runId !== activeRun) return;
+
+    if (spec && typeof setSpec === "function") {
+      try { setSpec(spec); } catch {}
+    }
+
+    await new Promise((r) => window.setTimeout(r, Math.max(700, morphMs)));
+    if (runId !== activeRun) return;
+
+    try {
+      onSwap?.();
+      if (nextCycle && typeof setCycle === "function") {
+        setCycle(nextCycle, nextDefault || spec || "");
+      }
+    } catch {}
+
+    htmlEl.classList.add("pi-transition-entering");
+    htmlEl.classList.remove("pi-transition-leaving");
+    void htmlEl.offsetWidth;
+    requestAnimationFrame(() => {
+      if (runId !== activeRun) return;
+      htmlEl.classList.add("pi-transition-settled");
+      htmlEl.classList.remove("pi-transition-entering");
+      window.setTimeout(() => {
+        if (runId !== activeRun) return;
+        htmlEl.classList.remove("pi-transition-settled");
+        if (typeof resumeSpec === "function") {
+          try { resumeSpec(); } catch {}
+        }
+        busy = false;
+      }, 540);
+    });
   }
 
   document.addEventListener("click", (e) => {
@@ -229,5 +297,5 @@ export function initPiTransitions({
     void navigateSameOrigin(window.location.href, spec, false);
   });
 
-  return { trigger, navigate: navigateSameOrigin };
+  return { trigger, navigate: navigateSameOrigin, switchView };
 }

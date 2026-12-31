@@ -1,4 +1,5 @@
-import { initPiField } from "./pi-field.js";
+import { initPiField, setPiSpec, setPiCycle, resumePiField } from "./pi-field.js";
+import { initPiTransitions } from "./pi-transition.js";
 import { mountTokens } from "./tokens.js";
 import { mountLogos } from "./logos.js";
 import { mountBanners } from "./banners.js";
@@ -94,7 +95,34 @@ function setDrawer(open) {
   backdrop.dataset.open = String(open);
 }
 
-function activate(name) {
+// Per-tab isolated π cycles (Lavoisier Conservation: shared shape:pi across all tabs)
+const TAB_PI_CYCLES = {
+  tokens: {
+    first: "logo:pi-ui",
+    cycle: "logo:pi-ui,text:TOKENS,shape:pi,text:PRIMITIVES",
+  },
+  logos: {
+    first: "text:LOGOS",
+    cycle: "text:LOGOS,logo:kpihx,logo:labs,logo:fluid,logo:sciencurious,logo:techskills,logo:hypehorizon,logo:ai,logo:find,logo:homelab,logo:cloud,shape:pi",
+  },
+  banners: {
+    first: "text:BANNERS",
+    cycle: "text:BANNERS,shape:world,shape:pi,text:COVERS",
+  },
+  labo: {
+    first: "crown:kpihx",
+    cycle: "crown:kpihx,text:π LAB,shape:pi,shape:bulb,crown:pi",
+  },
+  icones: {
+    first: "text:ICONS",
+    cycle: "text:ICONS,shape:globe,shape:pi,text:WALLPAPERS",
+  },
+};
+
+let currentTab = "";
+
+function applyTabDom(name) {
+  currentTab = name;
   tabs.forEach((b) => {
     const on = b.dataset.tab === name;
     b.classList.toggle("active", on);
@@ -107,14 +135,45 @@ function activate(name) {
   try { history.replaceState(null, "", "#" + name); } catch {}
 }
 
-tabs.forEach((b) => b.addEventListener("click", () => activate(b.dataset.tab)));
-drawerTabs.forEach((b) => b.addEventListener("click", () => activate(b.dataset.tab)));
-// Header brand always returns to the home tab and scrolls smoothly to top.
+let piTrans = null;
+
+export function previewPiTransition(spec) {
+  piTrans?.trigger(spec || "shape:pi", () => {});
+}
+
+function activate(name, animate = true) {
+  if (!panels.some((p) => p.dataset.panel === name)) name = "tokens";
+  const cfg = TAB_PI_CYCLES[name] || TAB_PI_CYCLES.tokens;
+  if (!animate || !piTrans || name === currentTab) {
+    applyTabDom(name);
+    if (currentTab === name && !animate) {
+      setPiCycle(cfg.cycle, cfg.first);
+    }
+    return;
+  }
+  setDrawer(false);
+  void piTrans.switchView({
+    spec: cfg.first,
+    nextCycle: cfg.cycle,
+    nextDefault: cfg.first,
+    onSwap: () => {
+      applyTabDom(name);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    },
+  });
+}
+
+tabs.forEach((b) => b.addEventListener("click", () => activate(b.dataset.tab, true)));
+drawerTabs.forEach((b) => b.addEventListener("click", () => activate(b.dataset.tab, true)));
+// Header brand always returns to the home tab with Lavoisier transition.
 document.querySelectorAll(".studio-brand").forEach((brand) => {
   brand.addEventListener("click", (e) => {
     e.preventDefault();
-    activate("tokens");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (currentTab === "tokens") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      activate("tokens", true);
+    }
   });
 });
 document.getElementById("menu-toggle").addEventListener("click", () => setDrawer(true));
@@ -122,7 +181,14 @@ document.getElementById("drawer-close").addEventListener("click", () => setDrawe
 backdrop.addEventListener("click", () => setDrawer(false));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
 
+const initialRaw = (location.hash || "#tokens").replace("#", "");
+const initialTab = panels.some((p) => p.dataset.panel === initialRaw) ? initialRaw : "tokens";
+const initialCfg = TAB_PI_CYCLES[initialTab] || TAB_PI_CYCLES.tokens;
+
 const backdropCanvas = document.getElementById("pi-backdrop");
+backdropCanvas.dataset.piDefault = initialCfg.first;
+backdropCanvas.dataset.piCycle = initialCfg.cycle;
+
 initPiField({
   canvas: backdropCanvas,
   shapesBaseUrl: "pi/shapes",
@@ -132,8 +198,16 @@ initPiField({
   cycleMs: 6500,
 });
 
-const initial = (location.hash || "#tokens").replace("#", "");
-activate(panels.some((p) => p.dataset.panel === initial) ? initial : "tokens");
+piTrans = initPiTransitions({
+  setSpec: setPiSpec,
+  resumeSpec: resumePiField,
+  setCycle: setPiCycle,
+  morphMs: 1150,
+  fadeTargets: "main, .k-header, .k-footer",
+  canvasSelector: "#pi-backdrop",
+});
+
+applyTabDom(initialTab);
 
 mountTokens();
 mountLogos();

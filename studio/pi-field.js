@@ -153,6 +153,7 @@ export function initPiField(options) {
   let programmaticLock = false;
 
   const defaultAttr = canvas.dataset.piDefault || "logo:pi-ui";
+  let defaultSpec = parseSpec(defaultAttr);
   const cycleAttr = canvas.dataset.piCycle || "";
   const cycleList = cycleAttr
     ? cycleAttr.split(",").map((s) => parseSpec(s)).filter((s) => s.value)
@@ -784,6 +785,8 @@ export function initPiField(options) {
     if (defaultRaw) {
       defaultSpec = parseSpec(defaultRaw);
     }
+    canvas.dataset.piCycle = cycleRaw || "";
+    if (defaultRaw) canvas.dataset.piDefault = defaultRaw;
     bindSections();
     if (timerId) {
       clearInterval(timerId);
