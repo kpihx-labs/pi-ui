@@ -9,6 +9,7 @@ const FORMATS = {
 };
 
 const MOTIFS = [
+  ["none", "None"],
   ["logo:labs", "KπX-Labs Logo (π bulb)"],
   ["logo:kpihx", "KπX Logo (hood + KπX laptop)"],
   ["logo:fluid", "Fluid Logo (drop)"],
@@ -252,12 +253,16 @@ export function mountBanners() {
         <canvas id="banner-canvas" class="banner-canvas" width="1584" height="396"></canvas>
         <div class="banner-meta">
           <span id="banner-meta-left"></span>
-          <span>T3 Net · π orthogonal · D1 / L1</span>
+          <span>Net · π orthogonal · Obsidienne / Brume</span>
         </div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+        <button type="button" class="studio-btn" id="banner-watermark">KπX Signature: ON</button>
         <button type="button" class="studio-btn" id="banner-safe">YouTube Safe Zone: OFF</button>
         <button type="button" class="studio-btn studio-btn-primary" id="banner-export">Export HD PNG</button>
+        <button type="button" class="studio-reset-btn" id="banner-reset" title="Reset preset defaults" aria-label="Reset preset defaults">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
       </div>
       <div class="studio-controls">
         <div class="studio-field">
@@ -295,8 +300,12 @@ export function mountBanners() {
   const elSub = root.querySelector("#b-sub");
   const meta = root.querySelector("#banner-meta-left");
   const btnSafe = root.querySelector("#banner-safe");
+  const btnWatermark = root.querySelector("#banner-watermark");
+  const btnReset = root.querySelector("#banner-reset");
 
   let showSafe = false;
+  let showWatermark = true;
+  let activePreset = "kpihx-labs";
   let filename = "banner-kpihx-labs.png";
   let seq = 0;
 
@@ -330,89 +339,93 @@ export function mountBanners() {
     }
   }
 
-  async function drawPiLayer(W, H, dark, motif) {
+  async function drawPiLayer(W, H, dark, motif, watermarkOn = showWatermark) {
     const isYouTube = W === 2560 && H === 1440;
     const scale = W / 1280;
-    // Fine orthogonal π grid so KπX on laptop, Fluid drop, and ScienCurious child stay razor-sharp
-    const cell = isYouTube ? 10 : Math.max(6, Math.round(6.8 * scale));
-    const fontPx = Math.max(6, Math.round(cell * 0.94));
-    const cols = Math.ceil(W / cell);
-    const rows = Math.ceil(H / cell);
-    off.width = cols;
-    off.height = rows;
-    octx.clearRect(0, 0, cols, rows);
-    octx.fillStyle = "#fff";
+    if (motif && motif !== "none") {
+      // Fine orthogonal π grid so KπX on laptop, Fluid drop, and ScienCurious child stay razor-sharp
+      const cell = isYouTube ? 10 : Math.max(6, Math.round(6.8 * scale));
+      const fontPx = Math.max(6, Math.round(cell * 0.94));
+      const cols = Math.ceil(W / cell);
+      const rows = Math.ceil(H / cell);
+      off.width = cols;
+      off.height = rows;
+      octx.clearRect(0, 0, cols, rows);
+      octx.fillStyle = "#fff";
 
-    const sep = motif.indexOf(":");
-    const kind = sep > 0 ? motif.slice(0, sep) : "shape";
-    const val = sep > 0 ? motif.slice(sep + 1) : motif;
+      const sep = motif.indexOf(":");
+      const kind = sep > 0 ? motif.slice(0, sep) : "shape";
+      const val = sep > 0 ? motif.slice(sep + 1) : motif;
 
-    // Dedicated RIGHT zone (never overlapping left text block OR bottom-right watermark!)
-    let bx, by, boxW, boxH;
-    if (isYouTube) {
-      // Right side inside YouTube 1546x423 safe area, lifted cleanly above bottom-right watermark
-      const safeRight = (W + 1546) / 2;
-      const safeTop = (H - 423) / 2;
-      const rightZoneX = W * 0.58;
-      const rightZoneW = safeRight - rightZoneX - 36;
-      const rightZoneH = 315;
-      bx = Math.floor(rightZoneX / cell);
-      boxW = Math.floor(rightZoneW / cell);
-      boxH = Math.floor(rightZoneH / cell);
-      by = Math.floor((safeTop + 26) / cell);
-    } else {
-      boxW = Math.floor(cols * 0.30);
-      boxH = Math.floor(rows * 0.72);
-      bx = Math.floor(cols * 0.62);
-      by = Math.floor((rows - boxH) * 0.36);
-    }
-
-    if (kind === "logo" || kind === "shape") {
-      const entry = await loadSvgImage(kind, val);
-      if (entry) {
-        const s = Math.min(boxW / entry.vbW, boxH / entry.vbH);
-        const dw = entry.vbW * s;
-        const dh = entry.vbH * s;
-        octx.imageSmoothingEnabled = true;
-        octx.drawImage(entry.img, bx + (boxW - dw) / 2, by + (boxH - dh) / 2, dw, dh);
+      // Dedicated RIGHT zone (never overlapping left text block OR bottom-right watermark!)
+      let bx, by, boxW, boxH;
+      if (isYouTube) {
+        const safeRight = (W + 1546) / 2;
+        const safeTop = (H - 423) / 2;
+        const rightZoneX = W * 0.58;
+        const rightZoneW = safeRight - rightZoneX - 36;
+        const rightZoneH = 315;
+        bx = Math.floor(rightZoneX / cell);
+        boxW = Math.floor(rightZoneW / cell);
+        boxH = Math.floor(rightZoneH / cell);
+        by = Math.floor((safeTop + 26) / cell);
+      } else {
+        boxW = Math.floor(cols * 0.30);
+        boxH = Math.floor(rows * 0.72);
+        bx = Math.floor(cols * 0.62);
+        by = Math.floor((rows - boxH) * 0.36);
       }
-    } else {
-      let fs = Math.max(8, Math.floor(boxH * 0.76));
-      octx.font = `700 ${fs}px "Inter", sans-serif`;
-      const mw = octx.measureText(val).width || 1;
-      if (mw > boxW * 0.94) {
-        fs = Math.max(7, Math.floor(fs * ((boxW * 0.94) / mw)));
+
+      if (kind === "logo" || kind === "shape") {
+        const entry = await loadSvgImage(kind, val);
+        if (entry) {
+          const s = Math.min(boxW / entry.vbW, boxH / entry.vbH);
+          const dw = entry.vbW * s;
+          const dh = entry.vbH * s;
+          octx.imageSmoothingEnabled = true;
+          octx.drawImage(entry.img, bx + (boxW - dw) / 2, by + (boxH - dh) / 2, dw, dh);
+        }
+      } else {
+        let fs = Math.max(8, Math.floor(boxH * 0.76));
         octx.font = `700 ${fs}px "Inter", sans-serif`;
+        const mw = octx.measureText(val).width || 1;
+        if (mw > boxW * 0.94) {
+          fs = Math.max(7, Math.floor(fs * ((boxW * 0.94) / mw)));
+          octx.font = `700 ${fs}px "Inter", sans-serif`;
+        }
+        octx.textAlign = "center";
+        octx.textBaseline = "middle";
+        octx.fillText(val, bx + boxW / 2, by + boxH / 2);
       }
-      octx.textAlign = "center";
-      octx.textBaseline = "middle";
-      octx.fillText(val, bx + boxW / 2, by + boxH / 2);
-    }
 
-    const data = octx.getImageData(0, 0, cols, rows).data;
-    const rgb = dark ? "226, 226, 232" : "56, 128, 168";
-    const baseAlpha = dark ? 0.34 : 0.44;
-    ctx.font = `500 ${fontPx}px "JetBrains Mono", monospace`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const idx = (r * cols + c) * 4 + 3;
-        if (data[idx] > 72) {
-          const w = 0.88 + hash2d(c, r) * 0.12;
-          ctx.fillStyle = `rgba(${rgb}, ${(baseAlpha * w).toFixed(3)})`;
-          ctx.fillText("π", Math.round(c * cell + cell / 2), Math.round(r * cell + cell / 2));
+      const data = octx.getImageData(0, 0, cols, rows).data;
+      const rgb = dark ? "226, 226, 232" : "56, 128, 168";
+      const baseAlpha = dark ? 0.34 : 0.44;
+      ctx.font = `500 ${fontPx}px "JetBrains Mono", monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = (r * cols + c) * 4 + 3;
+          if (data[idx] > 72) {
+            const w = 0.88 + hash2d(c, r) * 0.12;
+            ctx.fillStyle = `rgba(${rgb}, ${(baseAlpha * w).toFixed(3)})`;
+            ctx.fillText("π", Math.round(c * cell + cell / 2), Math.round(r * cell + cell / 2));
+          }
         }
       }
     }
 
-    // Airy bottom-right KπX π watermark on EVERY banner
-    const wm = buildWatermarkGlyphs("KπX", W, H, isYouTube);
-    const wmFont = Math.max(5, Math.round(wm.cell * 0.92));
-    ctx.font = `500 ${wmFont}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = dark ? "rgba(220, 220, 226, 0.28)" : "rgba(42, 108, 146, 0.36)";
-    for (const pt of wm.pts) {
-      ctx.fillText("π", pt.x, pt.y);
+    if (watermarkOn) {
+      const wm = buildWatermarkGlyphs("KπX", W, H, isYouTube);
+      const wmFont = Math.max(5, Math.round(wm.cell * 0.92));
+      ctx.font = `500 ${wmFont}px "JetBrains Mono", monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = dark ? "rgba(220, 220, 226, 0.28)" : "rgba(42, 108, 146, 0.36)";
+      for (const pt of wm.pts) {
+        ctx.fillText("π", pt.x, pt.y);
+      }
     }
   }
 
@@ -499,12 +512,13 @@ export function mountBanners() {
     await drawPiLayer(W, H, dark, motif);
     if (ticket !== seq) return;
     drawForeground(W, H, dark, elEyebrow.value, elTitle.value, elSub.value);
-    meta.textContent = `${FORMATS[elFormat.value]} · ${dark ? "D1 Obsidienne" : "L1 Brume"} · ${motif}`;
+    meta.textContent = `${FORMATS[elFormat.value]} · ${dark ? "Obsidienne" : "Brume"} · ${motif === "none" ? "No motif" : motif}`;
   }
 
   function applyPreset(key) {
     const p = PRESETS[key];
     if (!p) return;
+    activePreset = key;
     elFormat.value = p.format;
     elMotif.value = p.motif;
     elEyebrow.value = p.eyebrow;
@@ -529,10 +543,23 @@ export function mountBanners() {
     el.addEventListener("input", render);
     el.addEventListener("change", render);
   });
+  btnWatermark.addEventListener("click", () => {
+    showWatermark = !showWatermark;
+    btnWatermark.textContent = "KπX Signature: " + (showWatermark ? "ON" : "OFF");
+    render();
+  });
   btnSafe.addEventListener("click", () => {
     showSafe = !showSafe;
     btnSafe.textContent = "YouTube Safe Zone: " + (showSafe ? "ON" : "OFF");
     render();
+  });
+  btnReset.addEventListener("click", () => {
+    showSafe = false;
+    showWatermark = true;
+    btnSafe.textContent = "YouTube Safe Zone: OFF";
+    btnWatermark.textContent = "KπX Signature: ON";
+    applyPreset(activePreset);
+    toast("Preset reset");
   });
   root.querySelector("#banner-export").addEventListener("click", () => {
     downloadDataUrl(canvas.toDataURL("image/png"), filename);

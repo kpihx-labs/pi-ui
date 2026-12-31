@@ -35,6 +35,12 @@ export async function copyText(text, message = "Copied") {
 }
 
 export function downloadDataUrl(dataUrl, filename) {
+  if (typeof window.PiUiNative !== "undefined" && typeof window.PiUiNative.saveBase64File === "function") {
+    try {
+      window.PiUiNative.saveBase64File(dataUrl, filename);
+      return;
+    } catch {}
+  }
   const a = document.createElement("a");
   a.href = dataUrl;
   a.download = filename;

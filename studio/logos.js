@@ -1,4 +1,4 @@
-import { copyText, downloadDataUrl, isDark } from "./studio.js";
+import { copyText, downloadDataUrl, isDark, toast } from "./studio.js";
 
 const LOGOS = [
   ["pi-ui", "π-ui"],
@@ -84,13 +84,18 @@ export function mountLogos() {
         <span class="studio-sec-title">Interactive Preview</span>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
           <div class="studio-seg" id="logo-bg">
-            <button type="button" data-bg="dark" class="active">D1</button>
-            <button type="button" data-bg="light">L1</button>
+            <button type="button" data-bg="dark" class="active">Obsidienne</button>
+            <button type="button" data-bg="light">Brume</button>
             <button type="button" data-bg="checker">Checker</button>
           </div>
           <div class="studio-field" style="min-width:190px;">
             <label for="logo-size">Size <span id="logo-size-val">96px</span></label>
-            <input id="logo-size" type="range" min="16" max="512" step="1" value="96" />
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input id="logo-size" type="range" min="16" max="512" step="1" value="96" style="flex:1;" />
+              <button type="button" class="studio-reset-btn" id="logo-size-reset" title="Reset size to 96px" aria-label="Reset size to 96px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -113,8 +118,8 @@ export function mountLogos() {
       <div class="logo-card-name"><span>${label}</span><span style="color:var(--k-text-muted);font-size:10px;">${name}.svg</span></div>
       <div class="logo-card-actions">
         <button type="button" class="studio-btn" data-act="svg">SVG</button>
-        <button type="button" class="studio-btn" data-act="dark">PNG D1</button>
-        <button type="button" class="studio-btn" data-act="light">PNG L1</button>
+        <button type="button" class="studio-btn" data-act="dark">PNG Dark</button>
+        <button type="button" class="studio-btn" data-act="light">PNG Light</button>
       </div>
     </div>
   `).join("");
@@ -139,6 +144,12 @@ export function mountLogos() {
   }
 
   sizeInput.addEventListener("input", () => { size = Number(sizeInput.value); updatePreviews(); });
+  root.querySelector("#logo-size-reset").addEventListener("click", () => {
+    size = 96;
+    sizeInput.value = "96";
+    updatePreviews();
+    toast("Size reset to 96px");
+  });
   bgSeg.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;

@@ -372,14 +372,14 @@ export function mountLabo() {
       <div>
         <div class="studio-kicker">04 / Laboratory</div>
         <h1 class="studio-title">π Lab &amp; Crown</h1>
-        <p class="studio-sub">M1 Fluid Flow, orthogonal morphing, and the KπX-Labs Crown above π.</p>
+        <p class="studio-sub">Fluid Flow, orthogonal morphing, and the KπX-Labs Crown above π.</p>
       </div>
-      <span class="studio-head-note">1-cell π · T3 Net · D1 / L1</span>
+      <span class="studio-head-note">1-cell π · Net · Obsidienne / Brume</span>
     </div>
 
     <div class="studio-sec">
       <div class="studio-sec-head">
-        <span class="studio-sec-title">M1 Fluid Flow Sandbox</span>
+        <span class="studio-sec-title">Fluid Flow Sandbox</span>
         <div class="studio-field" style="min-width:180px;">
           <label for="labo-word">Free Word</label>
           <input id="labo-word" type="text" value="KπX" placeholder="A word" />
@@ -390,7 +390,7 @@ export function mountLabo() {
       </div>
       <div class="labo-stage">
         <canvas id="labo-canvas"></canvas>
-        <span class="labo-stage-meta" id="labo-meta">M1 Fluid Flow · KπX · 1-cell π</span>
+        <span class="labo-stage-meta" id="labo-meta">Fluid Flow · KπX · 1-cell π</span>
       </div>
     </div>
 
@@ -407,8 +407,8 @@ export function mountLabo() {
             <button type="button" data-variant="pi">π + KπX-Labs</button>
           </div>
           <div class="studio-seg" id="crown-theme">
-            <button type="button" data-crown-theme="dark" class="${isDark() ? "active" : ""}">D1</button>
-            <button type="button" data-crown-theme="light" class="${!isDark() ? "active" : ""}">L1</button>
+            <button type="button" data-crown-theme="dark" class="${isDark() ? "active" : ""}">Obsidienne</button>
+            <button type="button" data-crown-theme="light" class="${!isDark() ? "active" : ""}">Brume</button>
           </div>
           <button type="button" class="studio-btn" id="crown-replay">Replay</button>
         </div>
@@ -417,7 +417,7 @@ export function mountLabo() {
         <div class="crown-card canonical" data-crown-card="A">
           <div class="crown-card-head">
             <span class="crown-card-title">Style A</span>
-            <span class="crown-card-tag" data-crown-badge="A">Canon · T3 Net</span>
+            <span class="crown-card-tag" data-crown-badge="A">Canon · Net</span>
           </div>
           <canvas id="crown-a" class="crown-canvas" width="600" height="330"></canvas>
           <p class="crown-caption">KπX-Labs in crisp typography inside the alcove above the π bar.</p>
@@ -442,7 +442,7 @@ export function mountLabo() {
 
   function selectMotif(raw, label) {
     motifSeg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.motif === raw));
-    meta.textContent = `M1 Fluid Flow · ${label} · 1-cell π`;
+    meta.textContent = `Fluid Flow · ${label} · 1-cell π`;
     sandbox.morph(raw);
   }
 
@@ -469,7 +469,7 @@ export function mountLabo() {
     root.querySelectorAll("[data-crown-card]").forEach((card) => {
       card.classList.toggle("canonical", card.dataset.crownCard === canonicalStyle);
     });
-    root.querySelector('[data-crown-badge="A"]').textContent = canonicalStyle === "A" ? "Canon · T3 Net" : "Option · T3 Net";
+    root.querySelector('[data-crown-badge="A"]').textContent = canonicalStyle === "A" ? "Canon · Net" : "Option · Net";
     root.querySelector('[data-crown-badge="B"]').textContent = canonicalStyle === "B" ? "Canon · micro-π" : "Option · micro-π";
     document.documentElement.dataset.crownStyle = canonicalStyle;
   }

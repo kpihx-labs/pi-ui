@@ -34,7 +34,7 @@ export function mountTokens() {
       <div>
         <div class="studio-kicker">01 / Foundation</div>
         <h1 class="studio-title">Tokens &amp; Primitives</h1>
-        <p class="studio-sub">D1 Obsidienne, L1 Brume, T3 Net. Two tokens, two radii, zero noise.</p>
+        <p class="studio-sub">Obsidienne, Brume, Net typography. Two tokens, two radii, zero noise.</p>
       </div>
       <span class="studio-head-note" id="tokens-active-theme"></span>
     </div>
@@ -43,15 +43,15 @@ export function mountTokens() {
       <div class="studio-sec-head">
         <span class="studio-sec-title">Live Palette</span>
         <div class="studio-seg" id="palette-theme">
-          <button type="button" data-pal="dark">D1 Obsidienne</button>
-          <button type="button" data-pal="light">L1 Brume</button>
+          <button type="button" data-pal="dark">Obsidienne</button>
+          <button type="button" data-pal="light">Brume</button>
         </div>
       </div>
       <div class="swatch-grid" id="swatch-grid"></div>
     </div>
 
     <div class="studio-sec">
-      <div class="studio-sec-head"><span class="studio-sec-title">T3 Net Typography</span></div>
+      <div class="studio-sec-head"><span class="studio-sec-title">Net Typography</span></div>
       <div class="type-specimen">
         <div class="studio-box">
           <div class="studio-box-label">Display / Inter 600</div>
@@ -62,7 +62,7 @@ export function mountTokens() {
           <div class="studio-box-label">Mono / JetBrains Mono 500</div>
           <div style="font-family:var(--k-font-mono);font-size:14px;color:var(--k-text-primary);">--k-font-sans: "Inter"</div>
           <div style="font-family:var(--k-font-mono);font-size:12px;color:var(--k-text-secondary);margin-top:8px;">--k-font-mono: "JetBrains Mono"</div>
-          <div style="font-family:var(--k-font-mono);font-size:11px;color:var(--k-accent);margin-top:14px;">T3 Net · maximum contrast, zero ambiguity</div>
+          <div style="font-family:var(--k-font-mono);font-size:11px;color:var(--k-accent);margin-top:14px;">Net · maximum contrast, zero ambiguity</div>
         </div>
       </div>
     </div>
@@ -84,7 +84,7 @@ export function mountTokens() {
             <span class="k-card-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
           </div>
           <p>Two themes, one geometry.</p>
-          <div class="k-reveal">D1 Obsidienne · L1 Brume · T3 Net</div>
+          <div class="k-reveal">Obsidienne · Brume · Net</div>
         </a>
       </div>
     </div>
@@ -103,7 +103,7 @@ export function mountTokens() {
   const activeNote = root.querySelector("#tokens-active-theme");
 
   function renderSwatches(key) {
-    activeNote.textContent = key === "dark" ? "D1 Obsidienne active" : "L1 Brume active";
+    activeNote.textContent = key === "dark" ? "Obsidienne active" : "Brume active";
     seg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.pal === key));
     grid.innerHTML = PALETTES[key].map(([variable, value, label]) => `
       <div class="swatch" data-hex="${value}" data-var="${variable}" tabindex="0">
